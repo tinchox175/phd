@@ -1,9 +1,14 @@
 {
-    "directorio_defecto": "/home/martin/LBT/phd/Compositos/electrico/Archivos/290929",
+    "directorio_defecto": "/home/martin/LBT/phd/Compositos/electrico/Archivos/271126",
     "max_current_ma": 10.0,
     "k224": {
         "ancho_pulso": 0.1,
-        "limite_voltaje": 20.0
+        "limite_voltaje": 20.0,
+        "no_output_off": false,
+        "modo_delta": false,
+        "usa_matriz": false,
+        "matriz_ch1": 212,
+        "matriz_ch2": 222
     },
     "a34420a": {
         "nplc": "2",

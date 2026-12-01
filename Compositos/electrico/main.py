@@ -1,5 +1,6 @@
 import sys
 import os
+import re
 import csv
 import json
 import math
@@ -11,7 +12,7 @@ from PySide6.QtWidgets import (
     QWidget, QLabel, QGroupBox, QPushButton, QTabWidget,
     QLineEdit, QStatusBar, QFileDialog, QFormLayout,
     QDialogButtonBox, QDialog, QDoubleSpinBox, QComboBox,
-    QSpinBox, QCheckBox, QSizePolicy, QGridLayout
+    QSpinBox, QCheckBox, QSizePolicy, QGridLayout, QInputDialog
 )
 from PySide6.QtGui import QAction
 from PySide6.QtCore import Qt, QTimer
@@ -335,6 +336,9 @@ class IVMeasurementApp(QMainWindow):
         }
         self._cargar_configuracion()
         self.directorio_defecto = self.config_app.get("directorio_defecto", "")
+        self._ultima_descripcion_medicion = ""
+        if self.directorio_defecto and os.path.isdir(self.directorio_defecto):
+            self._asegurar_log_carpeta(self.directorio_defecto)
 
         self.worker = HiloMedicionDual(self.estado_compartido)
         self.worker_temp = HiloTemperatura(self.estado_compartido)
@@ -462,9 +466,59 @@ class IVMeasurementApp(QMainWindow):
             self.directorio_defecto = directorio
             self.config_app["directorio_defecto"] = directorio
             self._guardar_configuracion()
+            self._asegurar_log_carpeta(directorio)
 
             self.status_bar.setStyleSheet("color: #0055ff; font-weight: bold;")
             self.status_bar.showMessage(f"Ruta por defecto configurada: {self.directorio_defecto}", 5000)
+
+    def _asegurar_log_carpeta(self, directorio=None):
+        """Crea el archivo de registro .txt en la carpeta por defecto si no existe."""
+        carpeta = directorio or self.directorio_defecto
+        if not carpeta or not os.path.isdir(carpeta):
+            return None
+        ruta_log = os.path.join(carpeta, "registro_mediciones.txt")
+        if not os.path.exists(ruta_log):
+            with open(ruta_log, "w", encoding="utf-8") as f:
+                f.write(f"# Registro de Mediciones — Carpeta: {carpeta}\n")
+                f.write(f"# Creado: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+                f.write("# Formato: [Timestamp] | Archivo | Tipo | Descripcion\n")
+                f.write("-" * 80 + "\n")
+        return ruta_log
+
+    def _asegurar_timestamp_nombre(self, ruta_archivo, timestamp=None, es_csv=True):
+        """Asegura que el nombre del archivo conserve un timestamp YYYYMMDD_HHMMSS estandarizado."""
+        ts = timestamp or time.strftime("%Y%m%d_%H%M%S")
+        carpeta, nombre = os.path.split(ruta_archivo)
+        base, ext = os.path.splitext(nombre)
+        if es_csv:
+            ext = ".csv"
+        if not re.search(r"\d{8}_\d{6}", base):
+            base = f"{base}_{ts}" if base else f"medicion_{ts}"
+        return os.path.join(carpeta, f"{base}{ext}")
+
+    def _pedir_descripcion_medicion(self, tipo_medicion):
+        """Solicita al usuario una descripción antes de iniciar la medición. Devuelve None si cancela."""
+        texto, ok = QInputDialog.getText(
+            self,
+            f"Descripción de Medición ({tipo_medicion})",
+            "Ingrese una descripción para registrar en el log (muestra, contactos, condiciones):"
+        )
+        if not ok:
+            self.status_bar.showMessage("Medición cancelada (sin descripción).", 4000)
+            return None
+        desc = texto.strip().replace("\n", " ")
+        return desc if desc else "(sin descripción)"
+
+    def _registrar_en_log(self, ruta_archivo, tipo_medicion, descripcion):
+        """Agrega una entrada al registro_mediciones.txt en la carpeta por defecto."""
+        carpeta_log = self.directorio_defecto if (self.directorio_defecto and os.path.isdir(self.directorio_defecto)) else os.path.dirname(ruta_archivo)
+        ruta_log = self._asegurar_log_carpeta(carpeta_log)
+        if not ruta_log:
+            return
+        ts_legible = time.strftime("%Y-%m-%d %H:%M:%S")
+        nombre = os.path.basename(ruta_archivo)
+        with open(ruta_log, "a", encoding="utf-8") as f:
+            f.write(f"[{ts_legible}] | {nombre} | {tipo_medicion} | {descripcion}\n")
 
     def _setup_ui(self):
         central_widget = QWidget()
@@ -557,7 +611,7 @@ class IVMeasurementApp(QMainWindow):
         vt_layout = QVBoxLayout()
         vt_layout.setContentsMargins(4, 6, 4, 4)
         self.vt_plot = pg.PlotWidget(title="Voltaje vs Tiempo")
-        self._style_plot(self.vt_plot, "Tiempo (min)", "Voltaje (V)")
+        self._style_plot(self.vt_plot, "Tiempo (s)", "Voltaje (V)")
         self.vt_plot.addLegend()
         self.vt_curve = self.vt_plot.plot(pen=pg.mkPen(color='#00aa00', width=2), name="Canal 1")
         self.vt_curve_ch2 = self.vt_plot.plot(pen=pg.mkPen(color='#ff5500', width=2), name="Canal 2")
@@ -734,7 +788,7 @@ class IVMeasurementApp(QMainWindow):
             self.pulsos_pane.hide()
 
         if nombre_pestana == "Relajación":
-            self.res_plot.setLabel('bottom', "Tiempo (min)")
+            self.res_plot.setLabel('bottom', "Tiempo (s)")
             self.vt_plot.setLabel('left', "Voltaje (V)")
         elif "K224" in nombre_pestana:
             self.res_plot.setLabel('bottom', "Corriente (mA)")
@@ -778,6 +832,7 @@ class IVMeasurementApp(QMainWindow):
 
         # Validaciones de tiempo (Pestaña K224 + 34420A)
         p_pane.ancho_pulso.valueChanged.connect(self._validar_tiempos)
+        p_pane.periodo_pulso.valueChanged.connect(self._validar_tiempos)
         i_pane.combo_nplc.currentTextChanged.connect(self._validar_tiempos)
         i_pane.btn_ch2_toggle.toggled.connect(self._validar_tiempos)
         p_pane.btn_delta.toggled.connect(self._validar_tiempos)
@@ -883,7 +938,11 @@ class IVMeasurementApp(QMainWindow):
 
         timestamp = time.strftime("%Y%m%d_%H%M%S")
         directorio_lote = os.path.join(directorio_destino, f"lote_pulsos_{timestamp}")
+        descripcion = self._pedir_descripcion_medicion("Pulsos")
+        if descripcion is None:
+            return
         os.makedirs(directorio_lote, exist_ok=True)
+        self._registrar_en_log(directorio_lote, "Pulsos", descripcion)
 
         self.estado_compartido.update({
             'frecuencias_pulsos': freqs,
@@ -968,18 +1027,19 @@ class IVMeasurementApp(QMainWindow):
             self._mostrar_error("La tabla de rampas está vacía.")
             return
 
-        ruta_inicial = self.directorio_defecto
-        if ruta_inicial:
-            timestamp = time.strftime("%Y%m%d_%H%M%S")
-            ruta_inicial = os.path.join(ruta_inicial, f"temperatura_{timestamp}")
+        timestamp = time.strftime("%Y%m%d_%H%M%S")
+        ruta_inicial = os.path.join(self.directorio_defecto, f"temperatura_{timestamp}") if self.directorio_defecto else f"temperatura_{timestamp}"
 
         ruta_archivo, _ = QFileDialog.getSaveFileName(
             self, "Guardar Rampa de Temperatura", ruta_inicial, "CSV Files (*.csv)"
         )
         if not ruta_archivo:
             return
-        if not ruta_archivo.lower().endswith('.csv'):
-            ruta_archivo += '.csv'
+        ruta_archivo = self._asegurar_timestamp_nombre(ruta_archivo, timestamp, es_csv=True)
+        descripcion = self._pedir_descripcion_medicion("Temperatura")
+        if descripcion is None:
+            return
+        self._registrar_en_log(ruta_archivo, "Temperatura", descripcion)
 
         self.estado_compartido.update({
             'tabla_T': tabla_T,
@@ -1171,18 +1231,19 @@ class IVMeasurementApp(QMainWindow):
             except ValueError:
                 pass
 
-        ruta_inicial = self.directorio_defecto
-        if ruta_inicial:
-            timestamp = time.strftime("%Y%m%d_%H%M%S")
-            ruta_inicial = os.path.join(ruta_inicial, f"espectroscopia_{timestamp}")
+        timestamp = time.strftime("%Y%m%d_%H%M%S")
+        ruta_inicial = os.path.join(self.directorio_defecto, f"espectroscopia_{timestamp}") if self.directorio_defecto else f"espectroscopia_{timestamp}"
 
         ruta_archivo, _ = QFileDialog.getSaveFileName(
             self, "Guardar Espectroscopía", ruta_inicial, "CSV Files (*.csv)"
         )
         if not ruta_archivo:
             return
-        if not ruta_archivo.lower().endswith('.csv'):
-            ruta_archivo += '.csv'
+        ruta_archivo = self._asegurar_timestamp_nombre(ruta_archivo, timestamp, es_csv=True)
+        descripcion = self._pedir_descripcion_medicion("Espectroscopía")
+        if descripcion is None:
+            return
+        self._registrar_en_log(ruta_archivo, "Espectroscopía", descripcion)
 
         self.estado_compartido.update({
             'lcr_modelo': pane.combo_lcr.currentText(),
@@ -1337,7 +1398,8 @@ class IVMeasurementApp(QMainWindow):
         ancho_efectivo = ancho_input.value()
         factor_polaridad = 2 if modo_delta else 1
         factor_matriz = 2 if usa_matriz else 1
-        overhead_matriz = 0.35 if usa_matriz else 0.05
+        # En rampa IV (sin matriz), permitir período == ancho para barrido continuo sin pulsado
+        overhead_matriz = 0.35 if usa_matriz else (0.05 if es_relajacion else 0.0)
 
         tiempo_minimo_periodo = (ancho_efectivo * factor_polaridad * factor_matriz) + overhead_matriz
 
@@ -1349,6 +1411,8 @@ class IVMeasurementApp(QMainWindow):
         periodo_input.blockSignals(False)
 
         etiquetas_activas = []
+        if not es_relajacion and not usa_matriz and periodo_input.value() <= ancho_efectivo + 1e-6:
+            etiquetas_activas.append("CONTINUO (DC)")
         if not es_relajacion and p_pane.btn_no_off.isChecked():
             etiquetas_activas.append("NO-OFF")
         if modo_delta:
@@ -1436,10 +1500,8 @@ class IVMeasurementApp(QMainWindow):
         if not self._sincronizar_parametros():
             return
 
-        ruta_inicial = self.directorio_defecto
-        if ruta_inicial:
-            timestamp = time.strftime("%Y%m%d_%H%M%S")
-            ruta_inicial = os.path.join(ruta_inicial, f"medicion_{timestamp}")
+        timestamp = time.strftime("%Y%m%d_%H%M%S")
+        ruta_inicial = os.path.join(self.directorio_defecto, f"medicion_{timestamp}") if self.directorio_defecto else f"medicion_{timestamp}"
 
         ruta_archivo, _ = QFileDialog.getSaveFileName(
             self,
@@ -1452,8 +1514,16 @@ class IVMeasurementApp(QMainWindow):
             self.status_bar.showMessage("Medición cancelada (no se seleccionó archivo de destino).", 4000)
             return
 
-        if not ruta_archivo.lower().endswith('.csv'):
-            ruta_archivo += '.csv'
+        ruta_archivo = self._asegurar_timestamp_nombre(ruta_archivo, timestamp, es_csv=True)
+        es_relajacion = self.estado_compartido.get('modo_relajacion', False)
+        tipo_med = "Relajación" if es_relajacion else "I-V K224"
+        descripcion = self._pedir_descripcion_medicion(tipo_med)
+        if descripcion is None:
+            return
+
+        self._ultima_descripcion_medicion = descripcion
+        if not es_relajacion:
+            self._registrar_en_log(ruta_archivo, tipo_med, descripcion)
 
         self.estado_compartido['ruta_archivo'] = ruta_archivo
 
@@ -1477,6 +1547,8 @@ class IVMeasurementApp(QMainWindow):
             self.rrem_curve, self.rrem_curve_ch2, self.vt_curve, self.vt_curve_ch2
         ]:
             curva.setData([], [])
+        desc_seq = f"{self._ultima_descripcion_medicion} (Bias={corr_bias}mA, Pulso={corr_pulso}mA)"
+        self._registrar_en_log(nombre_archivo, "Relajación", desc_seq)
         self.status_bar.setStyleSheet("")
         self.status_bar.showMessage(
             f"Matriz: Bias {corr_bias}mA | Pulso {corr_pulso}mA -> Guardando en {os.path.basename(nombre_archivo)}"
@@ -1517,7 +1589,12 @@ class IVMeasurementApp(QMainWindow):
                         continue
 
                     try:
-                        t = float(fila.get("Tiempo (min)", float('nan')))
+                        if "Tiempo (s)" in fila:
+                            t = float(fila["Tiempo (s)"])
+                        elif "Tiempo (min)" in fila:
+                            t = float(fila["Tiempo (min)"]) * 60.0
+                        else:
+                            t = float('nan')
                         is_smu = False
 
                         # 2. ESPECTROSCOPÍA DE IMPEDANCIA

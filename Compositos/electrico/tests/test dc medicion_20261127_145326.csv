@@ -1,0 +1,17 @@
+Tiempo (min),I pulso (mA),I bias (mA),Vinst 1 (V),Rinst 1 (Ohm),Rrem 1 (Ohm),Vbias 1 (V),Vinst 2 (V),Rinst 2 (Ohm),Rrem 2 (Ohm),Vbias 2 (V),Ancho pulso (s),Periodo (s),Vcc (V),Vrange,NPLC,Ch2?,N bias,No_Off,Delta,Matriz
+0.0343,0.0,0.0001,-4.9718732,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,1,True,False,False
+0.0678,0.001,0.0001,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,1,True,False,False
+0.1013,0.002,0.0001,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,1,True,False,False
+0.1349,0.003,0.0001,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,1,True,False,False
+0.1684,0.004,0.0001,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,1,True,False,False
+0.2019,0.005,0.0001,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,1,True,False,False
+0.2354,0.006,0.0001,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,1,True,False,False
+0.2521,0.007,nan,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,0,True,False,False
+0.2689,0.008,nan,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,0,True,False,False
+0.2857,0.009000000000000001,nan,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,0,True,False,False
+0.3025,0.01,nan,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,0,True,False,False
+0.3193,0.009000000000000001,nan,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,0,True,False,False
+0.3362,0.008,nan,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,0,True,False,False
+0.3529,0.007,nan,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,0,True,False,False
+0.3698,0.006,nan,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,0,True,False,False
+0.3784,0.005,nan,nan,nan,nan,nan,nan,nan,nan,nan,1.0,1.0,20.0,10 V,1.0,False,0,True,False,False

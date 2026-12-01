@@ -1,6 +1,7 @@
 import os
 import re
 import time
+from datetime import datetime
 import csv
 import math
 import pyvisa
@@ -8,6 +9,12 @@ import numpy as np
 import pandas as pd
 from scipy.signal import savgol_filter
 from PySide6.QtCore import QThread, Signal
+
+
+def _timestamp_str(epoch_s=None):
+    """Devuelve timestamp legible con milisegundos (YYYY-MM-DD HH:MM:SS.fff)."""
+    dt = datetime.fromtimestamp(time.time() if epoch_s is None else epoch_s)
+    return dt.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
 
 
 # ==============================================================================
@@ -846,7 +853,8 @@ class HiloMedicionDual(QThread):
         time.sleep(delay_asentamiento)
 
     def _ejecutar_lectura_compleja(self, i_target_ma, ancho_pulso, nplc, usa_ch2_fron,
-                                   no_output_off, usar_delta, usa_matriz, ch1_mat, ch2_mat):
+                                   no_output_off, usar_delta, usa_matriz, ch1_mat, ch2_mat,
+                                   mantener_corriente=False):
         """
         Ejecuta una medición de punto completo protegiendo la conmutación de matriz.
         """
@@ -939,11 +947,12 @@ class HiloMedicionDual(QThread):
                     v2, r2 = float('nan'), float('nan')
 
         # --- FIN DEL PULSO ---
-        if no_output_off:
-            self.fuente.set_corriente(0.0)
-            self.fuente.operar()
-        else:
-            self.fuente.standby()
+        if not mantener_corriente:
+            if no_output_off:
+                self.fuente.set_corriente(0.0)
+                self.fuente.operar()
+            else:
+                self.fuente.standby()
 
         return v1, r1, v2, r2, i_pos
 
@@ -1027,7 +1036,7 @@ class HiloMedicionDual(QThread):
                 self.nueva_secuencia.emit(c_bias, c_pulso, archivo_actual)
 
                 encabezado = [
-                    "Tiempo (min)", "I pulso (mA)", "I bias (mA)",
+                    "Tiempo (s)", "Timestamp", "I pulso (mA)", "I bias (mA)",
                     "Vinst 1 (V)", "Rinst 1 (Ohm)", "Rrem 1 (Ohm)", "Vbias 1 (V)",
                     "Vinst 2 (V)", "Rinst 2 (Ohm)", "Rrem 2 (Ohm)", "Vbias 2 (V)",
                     "Tiempo de Pulso (s)", "Ancho lectura (s)", "Periodo (s)",
@@ -1065,8 +1074,9 @@ class HiloMedicionDual(QThread):
                     r1_inst = float('nan') if abs(corr_pulso) < 1e-5 else (v1_inst / (corr_pulso * 1e-3))
                     r2_inst = float('nan') if (abs(corr_pulso) < 1e-5 or not usa_ch2) else (v2_inst / (corr_pulso * 1e-3))
 
-                    t_min = (time.time() - tiempo_inicio) / 60.0
-                    self.datos_actualizados.emit(t_min, v1_inst, r1_inst, v2_inst, r2_inst, corr_pulso, False)
+                    ahora = time.time()
+                    t_s = ahora - tiempo_inicio
+                    self.datos_actualizados.emit(t_s, v1_inst, r1_inst, v2_inst, r2_inst, corr_pulso, False)
 
                     self.pulse_data = {
                         'i_inst': corr_pulso, 'v1_inst': v1_inst, 'r1_inst': r1_inst,
@@ -1074,7 +1084,7 @@ class HiloMedicionDual(QThread):
                     }
 
                     fila = [
-                        f"{t_min:.4f}", self.pulse_data['i_inst'], float('nan'),
+                        f"{t_s:.3f}", _timestamp_str(ahora), self.pulse_data['i_inst'], float('nan'),
                         self.pulse_data['v1_inst'], self.pulse_data['r1_inst'], float('nan'), float('nan'),
                         self.pulse_data['v2_inst'], self.pulse_data['r2_inst'], float('nan'), float('nan'),
                         self.estado['tiempo_pulso'], ancho_lectura, periodo,
@@ -1126,11 +1136,12 @@ class HiloMedicionDual(QThread):
                     r1_bias = float('nan') if abs(corr_bias) < 1e-5 else (v1_bias / (corr_bias * 1e-3))
                     r2_bias = float('nan') if (abs(corr_bias) < 1e-5 or not usa_ch2) else (v2_bias / (corr_bias * 1e-3))
 
-                    t_min = (time.time() - tiempo_inicio) / 60.0
-                    self.datos_actualizados.emit(t_min, v1_bias, r1_bias, v2_bias, r2_bias, corr_bias, True)
+                    ahora = time.time()
+                    t_s = ahora - tiempo_inicio
+                    self.datos_actualizados.emit(t_s, v1_bias, r1_bias, v2_bias, r2_bias, corr_bias, True)
 
                     fila = [
-                        f"{t_min:.4f}", self.pulse_data['i_inst'], corr_bias,
+                        f"{t_s:.3f}", _timestamp_str(ahora), self.pulse_data['i_inst'], corr_bias,
                         self.pulse_data['v1_inst'], self.pulse_data['r1_inst'], r1_bias, v1_bias,
                         self.pulse_data['v2_inst'], self.pulse_data['r2_inst'], r2_bias, v2_bias,
                         self.estado['tiempo_pulso'], ancho_lectura, periodo,
@@ -1150,7 +1161,7 @@ class HiloMedicionDual(QThread):
     # ==============================================================================
     def _loop_triangular(self, archivo_csv):
         encabezado = [
-            "Tiempo (min)", "I pulso (mA)", "I bias (mA)",
+            "Tiempo (s)", "Timestamp", "I pulso (mA)", "I bias (mA)",
             "Vinst 1 (V)", "Rinst 1 (Ohm)", "Rrem 1 (Ohm)", "Vbias 1 (V)",
             "Vinst 2 (V)", "Rinst 2 (Ohm)", "Rrem 2 (Ohm)", "Vbias 2 (V)",
             "Ancho pulso (s)", "Periodo (s)", "Vcc (V)", "Vrange", "NPLC",
@@ -1182,6 +1193,10 @@ class HiloMedicionDual(QThread):
             ch1_mat = self.estado.get('matriz_ch1', 212)
             ch2_mat = self.estado.get('matriz_ch2', 222)
             ch2_activo_total = usa_ch2_fron or usa_matriz
+            ancho_pulso = float(self.estado['ancho_pulso'])
+            periodo_pulso = float(self.estado['periodo_pulso'])
+            # Modo continuo (rampa IV sin pulsado): si período == ancho, no llevar a 0 ni apagar salida
+            modo_continuo = (not usa_matriz) and (periodo_pulso <= ancho_pulso + 1e-6)
 
             self.voltimetro.configurar_rapido(nplc, self.estado['rango'])
             self.fuente.set_limite_voltaje(self.estado['limite_voltaje'])
@@ -1197,18 +1212,20 @@ class HiloMedicionDual(QThread):
 
                 v1_inst, r1_inst, v2_inst, r2_inst, i_pulso_real = self._ejecutar_lectura_compleja(
                     i_pulso_target,
-                    self.estado['ancho_pulso'],
+                    ancho_pulso,
                     nplc,
                     usa_ch2_fron,
                     no_output_off,
                     False,          # <-- FORZAR False AQUÍ: El pulso de escritura es simple
                     usa_matriz,
                     ch1_mat,
-                    ch2_mat
+                    ch2_mat,
+                    mantener_corriente=modo_continuo
                 )
 
-                t_min = (time.time() - tiempo_inicio) / 60.0
-                self.datos_actualizados.emit(t_min, v1_inst, r1_inst, v2_inst, r2_inst, i_pulso_real, False)
+                ahora = time.time()
+                t_s = ahora - tiempo_inicio
+                self.datos_actualizados.emit(t_s, v1_inst, r1_inst, v2_inst, r2_inst, i_pulso_real, False)
 
                 self.pulse_data = {
                     'i_inst': i_pulso_real, 'v1_inst': v1_inst, 'r1_inst': r1_inst,
@@ -1218,10 +1235,10 @@ class HiloMedicionDual(QThread):
                 # Si NO hay mediciones de bias, guardar la fila del pulso directamente en el CSV
                 if self.estado['num_mediciones_bias'] == 0:
                     fila = [
-                        f"{t_min:.4f}", self.pulse_data['i_inst'], float('nan'),
+                        f"{t_s:.3f}", _timestamp_str(ahora), self.pulse_data['i_inst'], float('nan'),
                         self.pulse_data['v1_inst'], self.pulse_data['r1_inst'], float('nan'), float('nan'),
                         self.pulse_data['v2_inst'], self.pulse_data['r2_inst'], float('nan'), float('nan'),
-                        self.estado['ancho_pulso'], self.estado['periodo_pulso'],
+                        ancho_pulso, periodo_pulso,
                         self.estado['limite_voltaje'], self.estado['rango'],
                         nplc, ch2_activo_total, 0, no_output_off, modo_delta, usa_matriz
                     ]
@@ -1229,8 +1246,9 @@ class HiloMedicionDual(QThread):
 
                 # Espera del resto del período
                 tiempo_consumido_a = time.time() - inicio_ciclo_a
-                tiempo_off_deseado_a = max(0.05, self.estado['periodo_pulso'] - tiempo_consumido_a)
-                self._esperar_con_interrupcion(tiempo_off_deseado_a)
+                tiempo_off_deseado_a = max(0.0 if modo_continuo else 0.05, periodo_pulso - tiempo_consumido_a)
+                if tiempo_off_deseado_a > 0:
+                    self._esperar_con_interrupcion(tiempo_off_deseado_a)
 
             # ====================================================
             # FASE B: MEDICIONES BIAS
@@ -1247,32 +1265,35 @@ class HiloMedicionDual(QThread):
 
                     v1_bias, r1_bias, v2_bias, r2_bias, i_bias_real = self._ejecutar_lectura_compleja(
                         i_bias_target,
-                        self.estado['ancho_pulso'],
+                        ancho_pulso,
                         nplc,
                         usa_ch2_fron,
                         no_output_off,
                         modo_delta,
                         usa_matriz,
                         ch1_mat,
-                        ch2_mat
+                        ch2_mat,
+                        mantener_corriente=modo_continuo
                     )
 
-                    t_min = (time.time() - tiempo_inicio) / 60.0
-                    self.datos_actualizados.emit(t_min, v1_bias, r1_bias, v2_bias, r2_bias, i_bias_real, True)
+                    ahora = time.time()
+                    t_s = ahora - tiempo_inicio
+                    self.datos_actualizados.emit(t_s, v1_bias, r1_bias, v2_bias, r2_bias, i_bias_real, True)
 
                     fila = [
-                        f"{t_min:.4f}", self.pulse_data['i_inst'], i_bias_real,
+                        f"{t_s:.3f}", _timestamp_str(ahora), self.pulse_data['i_inst'], i_bias_real,
                         self.pulse_data['v1_inst'], self.pulse_data['r1_inst'], r1_bias, v1_bias,
                         self.pulse_data['v2_inst'], self.pulse_data['r2_inst'], r2_bias, v2_bias,
-                        self.estado['ancho_pulso'], self.estado['periodo_pulso'],
+                        ancho_pulso, periodo_pulso,
                         self.estado['limite_voltaje'], self.estado['rango'],
                         nplc, ch2_activo_total, num_bias, no_output_off, modo_delta, usa_matriz
                     ]
                     self._guardar_csv(fila, archivo_csv)
 
                     tiempo_consumido_b = time.time() - inicio_ciclo_b
-                    tiempo_off_deseado_b = max(0.05, self.estado['periodo_pulso'] - tiempo_consumido_b)
-                    self._esperar_con_interrupcion(tiempo_off_deseado_b)
+                    tiempo_off_deseado_b = max(0.0 if modo_continuo else 0.05, periodo_pulso - tiempo_consumido_b)
+                    if tiempo_off_deseado_b > 0:
+                        self._esperar_con_interrupcion(tiempo_off_deseado_b)
 
             # ====================================================
             # FASE C: AVANCE DE LA RAMPA TRIANGULAR
@@ -1435,7 +1456,7 @@ class HiloTemperatura(QThread):
             return
 
         encabezado = [
-            "Tiempo (min)", "T_real (K)", "T_setpoint (K)", "HTR (%)",
+            "Tiempo (s)", "Timestamp", "T_real (K)", "T_setpoint (K)", "HTR (%)",
             "V_motor (V)", "I_bias (mA)", "R1_delta (Ohm)", "R2_delta (Ohm)"
         ]
         with open(archivo_csv, 'w', newline='') as f:
@@ -1480,9 +1501,9 @@ class HiloTemperatura(QThread):
                     T_real = self.lakeshore.read_temperature()
                     htr = self.lakeshore.get_HTR()
                     v_motor = self._ajustar_motor(T_real, setpoint_intermedio, v_motor, tol=1.5, paso=0.1)
-                    t_min = (time.time() - tiempo_inicio) / 60.0
+                    t_s = time.time() - tiempo_inicio
 
-                    self.datos_temp.emit(t_min, T_real, setpoint_intermedio, htr, v_motor)
+                    self.datos_temp.emit(t_s, T_real, setpoint_intermedio, htr, v_motor)
 
                 # ---------------------------------------------------------
                 # FASE 2: ESTABILIZACIÓN
@@ -1500,8 +1521,8 @@ class HiloTemperatura(QThread):
                         v_motor = self._ajustar_motor(T_real, target_setpoint, v_motor, tol=1.0, paso=0.05)
                         self.motor.apply(v_motor)
 
-                        t_min = (time.time() - tiempo_inicio) / 60.0
-                        self.datos_temp.emit(t_min, T_real, target_setpoint, htr, v_motor)
+                        t_s = time.time() - tiempo_inicio
+                        self.datos_temp.emit(t_s, T_real, target_setpoint, htr, v_motor)
                         time.sleep(1.0)
 
                     self.estado_msg.emit(f"Estabilizando {tiempo_estabilidad} s en {target_setpoint} K")
@@ -1516,8 +1537,8 @@ class HiloTemperatura(QThread):
                         if abs(T_real - target_setpoint) > 1.0:
                             t0_estabilidad = time.time()
 
-                        t_min = (time.time() - tiempo_inicio) / 60.0
-                        self.datos_temp.emit(t_min, T_real, target_setpoint, htr, v_motor)
+                        t_s = time.time() - tiempo_inicio
+                        self.datos_temp.emit(t_s, T_real, target_setpoint, htr, v_motor)
                         time.sleep(1.0)
 
                 # ---------------------------------------------------------
@@ -1530,13 +1551,14 @@ class HiloTemperatura(QThread):
                     r1, r2 = self._ejecutar_n_stat_msr()
                     T_med = self.lakeshore.read_temperature()
                     htr = self.lakeshore.get_HTR()
-                    t_min = (time.time() - tiempo_inicio) / 60.0
+                    ahora = time.time()
+                    t_s = ahora - tiempo_inicio
 
-                    self.datos_res.emit(T_med, r1, r2, t_min)
+                    self.datos_res.emit(T_med, r1, r2, t_s)
 
                     with open(archivo_csv, 'a', newline='') as f:
                         csv.writer(f).writerow([
-                            f"{t_min:.4f}", f"{T_med:.3f}", f"{target_setpoint:.2f}",
+                            f"{t_s:.3f}", _timestamp_str(ahora), f"{T_med:.3f}", f"{target_setpoint:.2f}",
                             f"{htr:.1f}", "2.6", self.estado.get('i_bias', 0.001), r1, r2
                         ])
 
@@ -1630,7 +1652,7 @@ class HiloEspectroscopia(QThread):
         trig_delay = self.estado.get('trig_delay', 0.0)
 
         encabezado = [
-            "Tiempo (min)", "Vdc (V)", "Freq (Hz)",
+            "Tiempo (s)", "Timestamp", "Vdc (V)", "Freq (Hz)",
             "R_ch1 (Ohm)", "X_ch1 (Ohm)", "|Z|_ch1 (Ohm)", "Theta_ch1 (Deg)", "Vm_ch1 (V)", "Im_ch1 (A)",
             "R_ch2 (Ohm)", "X_ch2 (Ohm)", "|Z|_ch2 (Ohm)", "Theta_ch2 (Deg)", "Vm_ch2 (V)", "Im_ch2 (A)",
             "Status", "Vac (Vrms)", "ALC", "Speed", "Avg Pts", "Rsou (Ohm)", "Range", "Trig Delay (s)", "Matriz",
@@ -1702,14 +1724,15 @@ class HiloEspectroscopia(QThread):
                         z2 = math.sqrt(r2**2 + x2**2) if not math.isnan(r2) else float('nan')
                         theta2 = math.degrees(math.atan2(x2, r2)) if not math.isnan(r2) else float('nan')
 
-                    t_min = (time.time() - tiempo_inicio) / 60.0
+                    ahora = time.time()
+                    t_s = ahora - tiempo_inicio
                     status_general = status1 if status1 != 0 else status2
 
-                    self.datos_is.emit(vdc, freq_real, r1, x1, z1, theta1, r2, x2, z2, theta2, t_min, status_general)
+                    self.datos_is.emit(vdc, freq_real, r1, x1, z1, theta1, r2, x2, z2, theta2, t_s, status_general)
 
                     with open(archivo_csv, 'a', newline='') as f:
                         csv.writer(f).writerow([
-                            f"{t_min:.4f}", vdc, freq,
+                            f"{t_s:.3f}", _timestamp_str(ahora), vdc, freq,
                             r1, x1, z1, theta1, vm1, im1,
                             r2, x2, z2, theta2, vm2, im2,
                             status_general, vac, alc_habilitado, speed,
