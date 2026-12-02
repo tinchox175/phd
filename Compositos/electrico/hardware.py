@@ -1168,108 +1168,57 @@ class HiloMedicionDual(QThread):
             "Ch2?", "N bias", "No_Off", "Delta", "Matriz"
         ]
         with open(archivo_csv, 'w', newline='') as f:
-            csv.writer(f).writerow(encabezado)
+            writer = csv.writer(f)
+            writer.writerow(encabezado)
+            f.flush()
 
-        corriente_objetivo = self.estado['corr_inicial']
-        tiempo_inicio = time.time()
+            corriente_objetivo = self.estado['corr_inicial']
+            tiempo_inicio = time.time()
 
-        self.pulse_data = {
-            'i_inst': float('nan'), 'v1_inst': float('nan'), 'r1_inst': float('nan'),
-            'v2_inst': float('nan'), 'r2_inst': float('nan')
-        }
+            self.pulse_data = {
+                'i_inst': float('nan'), 'v1_inst': float('nan'), 'r1_inst': float('nan'),
+                'v2_inst': float('nan'), 'r2_inst': float('nan')
+            }
 
-        while self.corriendo:
-            if self.pausado_sbias:
-                self.fuente.standby()
-                time.sleep(0.1)
-                continue
+            while self.corriendo:
+                if self.pausado_sbias:
+                    self.fuente.standby()
+                    time.sleep(0.1)
+                    continue
 
-            # Extraer parámetros actualizados en vivo
-            nplc = float(self.estado['nplc'])
-            usa_ch2_fron = self.estado.get('ch2_activado', False)
-            no_output_off = self.estado.get('no_output_off', False)
-            modo_delta = self.estado.get('modo_delta', False)
-            usa_matriz = self.estado.get('usa_matriz', False)
-            ch1_mat = self.estado.get('matriz_ch1', 212)
-            ch2_mat = self.estado.get('matriz_ch2', 222)
-            ch2_activo_total = usa_ch2_fron or usa_matriz
-            ancho_pulso = float(self.estado['ancho_pulso'])
-            periodo_pulso = float(self.estado['periodo_pulso'])
-            # Modo continuo (rampa IV sin pulsado): si período == ancho, no llevar a 0 ni apagar salida
-            modo_continuo = (not usa_matriz) and (periodo_pulso <= ancho_pulso + 1e-6)
+                # Extraer parámetros actualizados en vivo
+                nplc = float(self.estado['nplc'])
+                usa_ch2_fron = self.estado.get('ch2_activado', False)
+                no_output_off = self.estado.get('no_output_off', False)
+                modo_delta = self.estado.get('modo_delta', False)
+                usa_matriz = self.estado.get('usa_matriz', False)
+                ch1_mat = self.estado.get('matriz_ch1', 212)
+                ch2_mat = self.estado.get('matriz_ch2', 222)
+                ch2_activo_total = usa_ch2_fron or usa_matriz
+                ancho_pulso = float(self.estado['ancho_pulso'])
+                periodo_pulso = float(self.estado['periodo_pulso'])
+                # Modo continuo (rampa IV sin pulsado): si período == ancho, no llevar a 0 ni apagar salida
+                modo_continuo = (not usa_matriz) and (periodo_pulso <= ancho_pulso + 1e-6)
 
-            self.voltimetro.configurar_rapido(nplc, self.estado['rango'])
-            self.fuente.set_limite_voltaje(self.estado['limite_voltaje'])
+                self.voltimetro.configurar_rapido(nplc, self.estado['rango'])
+                self.fuente.set_limite_voltaje(self.estado['limite_voltaje'])
 
-            # ====================================================
-            # FASE A: PULSO PRINCIPAL (Escritura -> NUNCA usa Delta)
-            # ====================================================
-            if not self.pausado_cbias:
-                inicio_ciclo_a = time.time()
+                # ====================================================
+                # FASE A: PULSO PRINCIPAL (Escritura -> NUNCA usa Delta)
+                # ====================================================
+                if not self.pausado_cbias:
+                    inicio_ciclo_a = time.time()
 
-                offset_ramp = float(self.estado.get('offset_ramp', 0.0))
-                i_pulso_target = corriente_objetivo + offset_ramp
-
-                v1_inst, r1_inst, v2_inst, r2_inst, i_pulso_real = self._ejecutar_lectura_compleja(
-                    i_pulso_target,
-                    ancho_pulso,
-                    nplc,
-                    usa_ch2_fron,
-                    no_output_off,
-                    False,          # <-- FORZAR False AQUÍ: El pulso de escritura es simple
-                    usa_matriz,
-                    ch1_mat,
-                    ch2_mat,
-                    mantener_corriente=modo_continuo
-                )
-
-                ahora = time.time()
-                t_s = ahora - tiempo_inicio
-                self.datos_actualizados.emit(t_s, v1_inst, r1_inst, v2_inst, r2_inst, i_pulso_real, False)
-
-                self.pulse_data = {
-                    'i_inst': i_pulso_real, 'v1_inst': v1_inst, 'r1_inst': r1_inst,
-                    'v2_inst': v2_inst, 'r2_inst': r2_inst
-                }
-
-                # Si NO hay mediciones de bias, guardar la fila del pulso directamente en el CSV
-                if self.estado['num_mediciones_bias'] == 0:
-                    fila = [
-                        f"{t_s:.3f}", _timestamp_str(ahora), self.pulse_data['i_inst'], float('nan'),
-                        self.pulse_data['v1_inst'], self.pulse_data['r1_inst'], float('nan'), float('nan'),
-                        self.pulse_data['v2_inst'], self.pulse_data['r2_inst'], float('nan'), float('nan'),
-                        ancho_pulso, periodo_pulso,
-                        self.estado['limite_voltaje'], self.estado['rango'],
-                        nplc, ch2_activo_total, 0, no_output_off, modo_delta, usa_matriz
-                    ]
-                    self._guardar_csv(fila, archivo_csv)
-
-                # Espera del resto del período
-                tiempo_consumido_a = time.time() - inicio_ciclo_a
-                tiempo_off_deseado_a = max(0.0 if modo_continuo else 0.05, periodo_pulso - tiempo_consumido_a)
-                if tiempo_off_deseado_a > 0:
-                    self._esperar_con_interrupcion(tiempo_off_deseado_a)
-
-            # ====================================================
-            # FASE B: MEDICIONES BIAS
-            # ====================================================
-            num_bias = self.estado['num_mediciones_bias']
-            if num_bias > 0:
-                for _ in range(num_bias):
-                    if not self.corriendo or self.pausado_sbias:
-                        break
-
-                    inicio_ciclo_b = time.time()
                     offset_ramp = float(self.estado.get('offset_ramp', 0.0))
-                    i_bias_target = self.estado['corr_bias'] + offset_ramp
+                    i_pulso_target = corriente_objetivo + offset_ramp
 
-                    v1_bias, r1_bias, v2_bias, r2_bias, i_bias_real = self._ejecutar_lectura_compleja(
-                        i_bias_target,
+                    v1_inst, r1_inst, v2_inst, r2_inst, i_pulso_real = self._ejecutar_lectura_compleja(
+                        i_pulso_target,
                         ancho_pulso,
                         nplc,
                         usa_ch2_fron,
                         no_output_off,
-                        modo_delta,
+                        False,          # <-- FORZAR False AQUÍ: El pulso de escritura es simple
                         usa_matriz,
                         ch1_mat,
                         ch2_mat,
@@ -1278,39 +1227,94 @@ class HiloMedicionDual(QThread):
 
                     ahora = time.time()
                     t_s = ahora - tiempo_inicio
-                    self.datos_actualizados.emit(t_s, v1_bias, r1_bias, v2_bias, r2_bias, i_bias_real, True)
+                    self.datos_actualizados.emit(t_s, v1_inst, r1_inst, v2_inst, r2_inst, i_pulso_real, False)
 
-                    fila = [
-                        f"{t_s:.3f}", _timestamp_str(ahora), self.pulse_data['i_inst'], i_bias_real,
-                        self.pulse_data['v1_inst'], self.pulse_data['r1_inst'], r1_bias, v1_bias,
-                        self.pulse_data['v2_inst'], self.pulse_data['r2_inst'], r2_bias, v2_bias,
-                        ancho_pulso, periodo_pulso,
-                        self.estado['limite_voltaje'], self.estado['rango'],
-                        nplc, ch2_activo_total, num_bias, no_output_off, modo_delta, usa_matriz
-                    ]
-                    self._guardar_csv(fila, archivo_csv)
+                    self.pulse_data = {
+                        'i_inst': i_pulso_real, 'v1_inst': v1_inst, 'r1_inst': r1_inst,
+                        'v2_inst': v2_inst, 'r2_inst': r2_inst
+                    }
 
-                    tiempo_consumido_b = time.time() - inicio_ciclo_b
-                    tiempo_off_deseado_b = max(0.0 if modo_continuo else 0.05, periodo_pulso - tiempo_consumido_b)
-                    if tiempo_off_deseado_b > 0:
-                        self._esperar_con_interrupcion(tiempo_off_deseado_b)
+                    # Si NO hay mediciones de bias, guardar la fila del pulso directamente en el CSV
+                    if self.estado['num_mediciones_bias'] == 0:
+                        fila = [
+                            f"{t_s:.3f}", _timestamp_str(ahora), self.pulse_data['i_inst'], float('nan'),
+                            self.pulse_data['v1_inst'], self.pulse_data['r1_inst'], float('nan'), float('nan'),
+                            self.pulse_data['v2_inst'], self.pulse_data['r2_inst'], float('nan'), float('nan'),
+                            ancho_pulso, periodo_pulso,
+                            self.estado['limite_voltaje'], self.estado['rango'],
+                            nplc, ch2_activo_total, 0, no_output_off, modo_delta, usa_matriz
+                        ]
+                        writer.writerow(fila)
+                        f.flush()
 
-            # ====================================================
-            # FASE C: AVANCE DE LA RAMPA TRIANGULAR
-            # ====================================================
-            if not self.pausado_cbias:
-                paso = self.estado['paso_corr']
-                corriente_objetivo += paso
+                    # Espera del resto del período
+                    tiempo_consumido_a = time.time() - inicio_ciclo_a
+                    tiempo_off_deseado_a = max(0.0 if modo_continuo else 0.05, periodo_pulso - tiempo_consumido_a)
+                    if tiempo_off_deseado_a > 0:
+                        self._esperar_con_interrupcion(tiempo_off_deseado_a)
 
-                if corriente_objetivo >= self.estado['corr_maxima'] and paso > 0:
-                    corriente_objetivo = self.estado['corr_maxima']
-                    self.estado['paso_corr'] = -paso
-                    self.paso_invertido.emit(-paso)
+                # ====================================================
+                # FASE B: MEDICIONES BIAS
+                # ====================================================
+                num_bias = self.estado['num_mediciones_bias']
+                if num_bias > 0:
+                    for _ in range(num_bias):
+                        if not self.corriendo or self.pausado_sbias:
+                            break
 
-                elif corriente_objetivo <= self.estado['corr_minima'] and paso < 0:
-                    corriente_objetivo = self.estado['corr_minima']
-                    self.estado['paso_corr'] = -paso
-                    self.paso_invertido.emit(-paso)
+                        inicio_ciclo_b = time.time()
+                        offset_ramp = float(self.estado.get('offset_ramp', 0.0))
+                        i_bias_target = self.estado['corr_bias'] + offset_ramp
+
+                        v1_bias, r1_bias, v2_bias, r2_bias, i_bias_real = self._ejecutar_lectura_compleja(
+                            i_bias_target,
+                            ancho_pulso,
+                            nplc,
+                            usa_ch2_fron,
+                            no_output_off,
+                            modo_delta,
+                            usa_matriz,
+                            ch1_mat,
+                            ch2_mat,
+                            mantener_corriente=modo_continuo
+                        )
+
+                        ahora = time.time()
+                        t_s = ahora - tiempo_inicio
+                        self.datos_actualizados.emit(t_s, v1_bias, r1_bias, v2_bias, r2_bias, i_bias_real, True)
+
+                        fila = [
+                            f"{t_s:.3f}", _timestamp_str(ahora), self.pulse_data['i_inst'], i_bias_real,
+                            self.pulse_data['v1_inst'], self.pulse_data['r1_inst'], r1_bias, v1_bias,
+                            self.pulse_data['v2_inst'], self.pulse_data['r2_inst'], r2_bias, v2_bias,
+                            ancho_pulso, periodo_pulso,
+                            self.estado['limite_voltaje'], self.estado['rango'],
+                            nplc, ch2_activo_total, num_bias, no_output_off, modo_delta, usa_matriz
+                        ]
+                        writer.writerow(fila)
+                        f.flush()
+
+                        tiempo_consumido_b = time.time() - inicio_ciclo_b
+                        tiempo_off_deseado_b = max(0.0 if modo_continuo else 0.05, periodo_pulso - tiempo_consumido_b)
+                        if tiempo_off_deseado_b > 0:
+                            self._esperar_con_interrupcion(tiempo_off_deseado_b)
+
+                # ====================================================
+                # FASE C: AVANCE DE LA RAMPA TRIANGULAR
+                # ====================================================
+                if not self.pausado_cbias:
+                    paso = self.estado['paso_corr']
+                    corriente_objetivo += paso
+
+                    if corriente_objetivo >= self.estado['corr_maxima'] and paso > 0:
+                        corriente_objetivo = self.estado['corr_maxima']
+                        self.estado['paso_corr'] = -paso
+                        self.paso_invertido.emit(-paso)
+
+                    elif corriente_objetivo <= self.estado['corr_minima'] and paso < 0:
+                        corriente_objetivo = self.estado['corr_minima']
+                        self.estado['paso_corr'] = -paso
+                        self.paso_invertido.emit(-paso)
 
 
 # ==============================================================================

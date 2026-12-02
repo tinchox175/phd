@@ -8,7 +8,21 @@ from scipy.special import erf
 
 #%matplotlib qt  
 
-NPZ = Path("Archivos/171126/3uAx60s relajacion.npz")
+BASE_DIR = (
+    Path(__file__).resolve().parent
+    if "__file__" in globals()
+    else next(
+        (
+            d
+            for p in (Path.cwd().resolve(), *Path.cwd().resolve().parents)
+            for d in (p, p / "Compositos" / "electrico")
+            if (d / "analyze_front.py").is_file()
+        ),
+        Path.cwd().resolve(),
+    )
+)
+
+NPZ = BASE_DIR / "Archivos/171126/3uAx60s relajacion.npz"
 SAVE_FIGS = True
 FIG_DIR = NPZ.parent / f"{NPZ.stem}_figs"
 if SAVE_FIGS:
@@ -361,7 +375,7 @@ if SAVE_FIGS:
 # %% 6. RQ3 — Opto-Electrical Coupling: V(t), R(t) vs. xf(t), s_left(t), and M(t)
 import pandas as pd
 
-CSV_EL = Path("Archivos/171126/PSS buena 2W 60s relajacion _bias_0p0mA_pulso_0p003mA_bias_0p0mA_pulso_0p003mA.csv")
+CSV_EL = BASE_DIR / "Archivos/171126/PSS buena 2W 60s relajacion _bias_0p0mA_pulso_0p003mA_bias_0p0mA_pulso_0p003mA.csv"
 t_on_video = 0.0  # Video timestamp (s) when electrical pulse turns on (adjust to sync clocks)
 r0_pad_um = 250.0 # Circular pad radius (µm) for fixed-r0 fit (set None to fit free r0 only)
 

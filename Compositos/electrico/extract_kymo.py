@@ -16,7 +16,21 @@ except ImportError:
 
 %matplotlib qt
 
-VIDEO = Path("Archivos/171126/3uAx60s relajacion.mkv")
+BASE_DIR = (
+    Path(__file__).resolve().parent
+    if "__file__" in globals()
+    else next(
+        (
+            d
+            for p in (Path.cwd().resolve(), *Path.cwd().resolve().parents)
+            for d in (p, p / "Compositos" / "electrico")
+            if (d / "extract_kymo.py").is_file()
+        ),
+        Path.cwd().resolve(),
+    )
+)
+
+VIDEO = BASE_DIR / "Archivos/171126/3uAx60s relajacion.mkv"
 OUT_NPZ = VIDEO.with_suffix(".npz")
 UM_PER_PX = 1.0  # Calibration: 1 px = 1 µm
 
@@ -35,10 +49,17 @@ SNAP_TIMES_S = [0, 2, 5, 10, 20, 40, 45, 80, 150, 300, 600]
 
 # %% 2. Interactive ROI Selector (set PICK_ROI = True or run inner block interactively)
 if PICK_ROI:
+    if not VIDEO.is_file():
+        raise FileNotFoundError(f"Video not found: {VIDEO}")
     cap = cv2.VideoCapture(str(VIDEO))
     cap.set(cv2.CAP_PROP_POS_MSEC, 28 * 1000)
-    _, frame = cap.read()
+    ok, frame = cap.read()
+    if not ok or frame is None:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+        ok, frame = cap.read()
     cap.release()
+    if not ok or frame is None:
+        raise RuntimeError(f"Could not read any frame from {VIDEO}")
 
     def on_select(e1, e2):
         global x1, x2, y1, y2

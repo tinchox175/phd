@@ -615,6 +615,15 @@ class IVMeasurementApp(QMainWindow):
         self.vt_plot.addLegend()
         self.vt_curve = self.vt_plot.plot(pen=pg.mkPen(color='#00aa00', width=2), name="Canal 1")
         self.vt_curve_ch2 = self.vt_plot.plot(pen=pg.mkPen(color='#ff5500', width=2), name="Canal 2")
+        for curve in (
+            self.iv_curve, self.iv_curve_ch2,
+            self.rinst_curve, self.rinst_curve_ch2,
+            self.rrem_curve, self.rrem_curve_ch2,
+            self.vt_curve, self.vt_curve_ch2,
+        ):
+            curve.setClipToView(True)
+        self.vt_curve.setDownsampling(auto=True, method='peak')
+        self.vt_curve_ch2.setDownsampling(auto=True, method='peak')
         vt_layout.addWidget(self.vt_plot)
         self.vt_plot_pane.setLayout(vt_layout)
         bottom_row_layout.addWidget(self.vt_plot_pane)
@@ -1322,6 +1331,7 @@ class IVMeasurementApp(QMainWindow):
             c['x_diff'].setData(d['f'], d['dx'])
 
     def _limpiar_datos_graficos(self):
+        self._last_plot_update = 0.0
         self.data_t, self.data_v, self.data_i = [], [], []
         self.data_t_ch2, self.data_v_ch2, self.data_i_ch2 = [], [], []
 
@@ -1791,6 +1801,7 @@ class IVMeasurementApp(QMainWindow):
         if not self.worker.corriendo:
             return
         self.worker.detener_medicion()
+        self._refrescar_graficos(force=True)
         self.status_bar.setStyleSheet("")
         self.status_bar.showMessage("Medición detenida por el usuario.", 5000)
 
@@ -1850,15 +1861,11 @@ class IVMeasurementApp(QMainWindow):
             i_pane.vb_2_ro.setText(safe_format(v2))
             i_pane.rrem_2_ro.setText(safe_format(r2))
 
-        # 2. Actualizar Gráficos
+        # 2. Acumular datos y actualizar gráficos (limitado a ~4 Hz para no saturar la UI)
         if not es_bias:
             self.data_t.append(t_min)
             self.data_v.append(v1)
             self.data_i.append(i_app)
-            self.iv_curve.setData(self.data_v, self.data_i)
-            self.vt_curve.setData(self.data_t, self.data_v)
-
-            self.iv_last.setData([v1], [i_app])
             self.i_inst = i_app
 
             if not math.isnan(r1):
@@ -1866,45 +1873,65 @@ class IVMeasurementApp(QMainWindow):
                 self.data_t_rinst.append(t_min)
                 self.data_rinst.append(r1)
 
-                x_data = self.data_t_rinst if es_relajacion else self.data_i_rinst
-                self.rinst_curve.setData(x_data, self.data_rinst)
-                self.rinst_last.setData([x_data[-1]], [r1])
-
             if not math.isnan(v2):
                 self.data_t_ch2.append(t_min)
                 self.data_v_ch2.append(v2)
                 self.data_i_ch2.append(i_app)
-                self.iv_curve_ch2.setData(self.data_v_ch2, self.data_i_ch2)
-                self.vt_curve_ch2.setData(self.data_t_ch2, self.data_v_ch2)
-                self.iv_last_ch2.setData([v2], [i_app])
 
             if not math.isnan(r2):
                 self.data_i_rinst_ch2.append(i_app)
                 self.data_t_rinst_ch2.append(t_min)
                 self.data_rinst_ch2.append(r2)
-
-                x_data_ch2 = self.data_t_rinst_ch2 if es_relajacion else self.data_i_rinst_ch2
-                self.rinst_curve_ch2.setData(x_data_ch2, self.data_rinst_ch2)
-                self.rinst_last_ch2.setData([x_data_ch2[-1]], [r2])
-
         else:
             if not math.isnan(r1):
                 self.data_i_rrem.append(self.i_inst)
                 self.data_t_rrem.append(t_min)
                 self.data_rrem.append(r1)
 
-                x_data_bias = self.data_t_rrem if es_relajacion else self.data_i_rrem
-                self.rrem_curve.setData(x_data_bias, self.data_rrem)
-                self.rrem_last.setData([x_data_bias[-1]], [r1])
-
             if not math.isnan(r2):
                 self.data_i_rrem_ch2.append(self.i_inst)
                 self.data_t_rrem_ch2.append(t_min)
                 self.data_rrem_ch2.append(r2)
 
-                x_data_bias_ch2 = self.data_t_rrem_ch2 if es_relajacion else self.data_i_rrem_ch2
-                self.rrem_curve_ch2.setData(x_data_bias_ch2, self.data_rrem_ch2)
-                self.rrem_last_ch2.setData([x_data_bias_ch2[-1]], [r2])
+        self._refrescar_graficos()
+
+    def _refrescar_graficos(self, force=False):
+        now = time.monotonic()
+        if not force and (now - getattr(self, '_last_plot_update', 0.0)) < 0.25:
+            return
+        self._last_plot_update = now
+
+        es_relajacion = self.estado_compartido.get('modo_relajacion', False)
+
+        if self.data_t:
+            self.iv_curve.setData(self.data_v, self.data_i)
+            self.vt_curve.setData(self.data_t, self.data_v)
+            self.iv_last.setData([self.data_v[-1]], [self.data_i[-1]])
+
+        if self.data_rinst:
+            x_data = self.data_t_rinst if es_relajacion else self.data_i_rinst
+            self.rinst_curve.setData(x_data, self.data_rinst)
+            self.rinst_last.setData([x_data[-1]], [self.data_rinst[-1]])
+
+        if self.data_t_ch2:
+            self.iv_curve_ch2.setData(self.data_v_ch2, self.data_i_ch2)
+            self.vt_curve_ch2.setData(self.data_t_ch2, self.data_v_ch2)
+            self.iv_last_ch2.setData([self.data_v_ch2[-1]], [self.data_i_ch2[-1]])
+
+        if self.data_rinst_ch2:
+            x_data_ch2 = self.data_t_rinst_ch2 if es_relajacion else self.data_i_rinst_ch2
+            self.rinst_curve_ch2.setData(x_data_ch2, self.data_rinst_ch2)
+            self.rinst_last_ch2.setData([x_data_ch2[-1]], [self.data_rinst_ch2[-1]])
+
+        if self.data_rrem:
+            x_data_bias = self.data_t_rrem if es_relajacion else self.data_i_rrem
+            self.rrem_curve.setData(x_data_bias, self.data_rrem)
+            self.rrem_last.setData([x_data_bias[-1]], [self.data_rrem[-1]])
+
+        if self.data_rrem_ch2:
+            x_data_bias_ch2 = self.data_t_rrem_ch2 if es_relajacion else self.data_i_rrem_ch2
+            self.rrem_curve_ch2.setData(x_data_bias_ch2, self.data_rrem_ch2)
+            self.rrem_last_ch2.setData([x_data_bias_ch2[-1]], [self.data_rrem_ch2[-1]])
 
 
 if __name__ == "__main__":
