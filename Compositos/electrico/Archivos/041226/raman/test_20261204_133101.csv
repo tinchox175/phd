@@ -1,0 +1,8 @@
+Tiempo (s),Timestamp,I pulso (mA),I bias (mA),Vinst 1 (V),Rinst 1 (Ohm),Rrem 1 (Ohm),Vbias 1 (V),Vinst 2 (V),Rinst 2 (Ohm),Rrem 2 (Ohm),Vbias 2 (V),Ancho pulso (s),Periodo (s),Vcc (V),Vrange,NPLC,Ch2?,N bias,No_Off,Delta,Matriz
+0.345,2026-12-04 13:31:15.306,0.0,nan,-0.0006819,nan,nan,nan,nan,nan,nan,nan,0.14,1.0,80.0,10 V,2.0,False,0,True,False,False
+1.281,2026-12-04 13:31:16.241,0.0,nan,-0.0007974,nan,nan,nan,nan,nan,nan,nan,0.14,1.0,80.0,10 V,2.0,False,0,True,False,False
+2.282,2026-12-04 13:31:17.242,0.0,nan,-0.0006654,nan,nan,nan,nan,nan,nan,nan,0.14,1.0,80.0,10 V,2.0,False,0,True,False,False
+3.290,2026-12-04 13:31:18.251,0.0,nan,-0.0008304,nan,nan,nan,nan,nan,nan,nan,0.14,1.0,80.0,10 V,2.0,False,0,True,False,False
+4.304,2026-12-04 13:31:19.264,0.0,nan,-0.0005444,nan,nan,nan,nan,nan,nan,nan,0.14,1.0,80.0,10 V,2.0,False,0,True,False,False
+5.306,2026-12-04 13:31:20.266,0.0,nan,-0.0007479,nan,nan,nan,nan,nan,nan,nan,0.14,1.0,80.0,10 V,2.0,False,0,True,False,False
+6.310,2026-12-04 13:31:21.271,0.0,nan,-0.0007919,nan,nan,nan,nan,nan,nan,nan,0.14,1.0,80.0,10 V,2.0,False,0,True,False,False

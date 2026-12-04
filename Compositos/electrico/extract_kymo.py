@@ -30,7 +30,7 @@ BASE_DIR = (
     )
 )
 
-VIDEO = BASE_DIR / "Archivos/171126/3uAx60s relajacion.mkv"
+VIDEO = BASE_DIR / "Archivos/171126/-3uAx60s relajacion 2.mkv"
 OUT_NPZ = VIDEO.with_suffix(".npz")
 UM_PER_PX = 1.0  # Calibration: 1 px = 1 µm
 

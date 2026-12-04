@@ -22,15 +22,17 @@ BASE_DIR = (
     )
 )
 
-NPZ = BASE_DIR / "Archivos/171126/3uAx60s relajacion.npz"
+NPZ = BASE_DIR / "Archivos/171126/-3uAx60s relajacion 2.npz"
 SAVE_FIGS = True
 FIG_DIR = NPZ.parent / f"{NPZ.stem}_figs"
 if SAVE_FIGS:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 # --- Core Physics Settings ---
-t_base = 0.2         # Baseline window [0, t_base] (s) averaged for a*(x, 0)
-t_off = 59        # Active current pulse cutoff (s)
+t_on = 0.0           # Video time (s) to start at; frames before t_on are discarded (e.g., 24.0)
+t_off = 59.0         # Pulse cutoff in raw video time (s) (e.g., 60.0 -> 36.0s after t_on=24.0)
+t_base = 0.2         # Baseline window [0, t_base] (s) after t_on averaged for a*(x, 0)
+FLIP_X = True       # True for inverted polarity (right-to-left front): mirrors x so anode is always at x=0
 x_int_min = 0.0      # Spatial integration window start for M(t) (µm)
 x_int_max = np.inf   # Spatial integration window end for M(t) (µm)
 sigma_x_um = 5.0     # Spatial Gaussian smoothing for ∂(Δa*)/∂t (µm)
@@ -46,6 +48,14 @@ x_um = data["x_um"]
 t_s = data["t_s"]
 fps = float(data["fps"])
 dx_um = float(x_um[1] - x_um[0])
+
+# Discard frames before t_on while keeping real video timestamps
+if t_on > t_s[0]:
+    keep = t_s >= t_on
+    kymo_L, kymo_a, kymo_b = kymo_L[keep], kymo_a[keep], kymo_b[keep]
+    t_s = t_s[keep]
+if FLIP_X:
+    kymo_L, kymo_a, kymo_b = kymo_L[:, ::-1], kymo_a[:, ::-1], kymo_b[:, ::-1]
 
 # Background-subtracted color changes Δa*(x, t), Δb*(x, t)
 base_mask = t_s <= (t_s[0] + t_base)
@@ -73,6 +83,8 @@ im0 = axes[0].imshow(
 )
 axes[0].axhline(t_off, color="black", ls="--", lw=1)
 axes[0].set(xlabel="x (µm)", ylabel="Tiempo (s)", title=r"$\Delta a^*(x, t)$")
+if FLIP_X:
+    axes[0].invert_xaxis()
 fig.colorbar(im0, ax=axes[0], label=r"$\Delta a^*$")
 
 vmax_dt = np.percentile(np.abs(dda_dt), 99.5)
@@ -83,6 +95,8 @@ im1 = axes[1].imshow(
 )
 axes[1].axhline(t_off, color="black", ls="--", lw=1)
 axes[1].set(xlabel="x (µm)", ylabel="Tiempo (s)", title=r"$\partial(\Delta a^*)/\partial t$")
+if FLIP_X:
+    axes[1].invert_xaxis()
 fig.colorbar(im1, ax=axes[1], label=r"$\partial(\Delta a^*)/\partial t$ ($\mathrm{s}^{-1}$)")
 
 axes[2].plot(t_s, M_t, color="crimson", lw=1.6)
@@ -100,6 +114,12 @@ if SAVE_FIGS:
 # %% 2. 2D Difference Frames Δa*(x, y, t) (RQ1 & RQ2 Geometry Check)
 snap_t = data["snap_t_s"]
 snap_a = data["snap_a"]
+if t_on > 0:
+    snap_keep = snap_t >= t_on
+    snap_t = snap_t[snap_keep]
+    snap_a = snap_a[snap_keep]
+if FLIP_X and snap_a.ndim == 3:
+    snap_a = snap_a[:, :, ::-1]
 
 if len(snap_t) > 1:
     diff_2d = snap_a[1:] - snap_a[0]
@@ -117,6 +137,8 @@ if len(snap_t) > 1:
             )
             ax.set_title(f"t = {snap_t[idx + 1]:.1f} s", fontsize=9)
             ax.set_xlabel("x (µm)", fontsize=8)
+            if FLIP_X:
+                ax.invert_xaxis()
         else:
             ax.axis("off")
     fig.suptitle(r"Cuadros de diferencia 2D $\Delta a^*(x, y, t)$ vs. $t_0$")
@@ -127,8 +149,8 @@ if len(snap_t) > 1:
 
 
 # %% 3. RQ1 — Active-Pulse erf Front Tracking & Faradaic Efficiency
-t_pulse_min = 0.0    # Start from pulse onset (s) so early -Δb* front near x=0 is captured
-t_pulse_max = t_off  # End of active pulse (s)
+t_pulse_min = t_s[0] # Start at first kept frame (real video time >= t_on)
+t_pulse_max = t_off  # End of active pulse (real video time)
 n_samples = 150      # Evenly spaced frames to fit across the pulse
 x_fit_min = 40.0     # Spatial crop start for +Δa* (µm)
 x_fit_min_b = 10.0   # Spatial crop start for -Δb* (µm, closer to anode edge)
@@ -149,7 +171,7 @@ x_sub = x_um[x_mask]
 pulse_idx = np.where((t_s >= t_pulse_min) & (t_s <= t_pulse_max))[0]
 sample_idx = pulse_idx[np.linspace(0, len(pulse_idx) - 1, min(n_samples, len(pulse_idx)), dtype=int)]
 t_fit = t_s[sample_idx]
-pulse_window = (t_s >= 0.0) & (t_s <= t_off)
+pulse_window = (t_s >= t_s[0]) & (t_s <= t_off)
 snap_slots = set(np.linspace(0, len(sample_idx) - 1, 6, dtype=int))
 dof_erf = len(x_sub) - 3
 
@@ -225,6 +247,8 @@ for c, (_, (ts_v, prof, pred, _, c2r)) in zip(colors, snapshots.items()):
     axes[0, 0].plot(x_sub, prof, ".", ms=2, alpha=0.35, color=c)
     axes[0, 0].plot(x_sub, pred, "-", lw=1.8, color=c, label=rf"t={ts_v:.1f}s ($\chi^2_r$={c2r:.1f})")
 axes[0, 0].set(xlabel="x (µm)", ylabel=r"$\Delta a^* / \Delta a^*_{\mathrm{sat}}$ normalizado", title="1. Perfiles espaciales normalizados y ajustes erf")
+if FLIP_X:
+    axes[0, 0].invert_xaxis()
 axes[0, 0].legend(fontsize=8)
 axes[0, 0].grid(True, alpha=0.3)
 
@@ -375,21 +399,22 @@ if SAVE_FIGS:
 # %% 6. RQ3 — Opto-Electrical Coupling: V(t), R(t) vs. xf(t), s_left(t), and M(t)
 import pandas as pd
 
-CSV_EL = BASE_DIR / "Archivos/171126/PSS buena 2W 60s relajacion _bias_0p0mA_pulso_0p003mA_bias_0p0mA_pulso_0p003mA.csv"
-t_on_video = 0.0  # Video timestamp (s) when electrical pulse turns on (adjust to sync clocks)
+CSV_EL = BASE_DIR / "Archivos/171126/PSS buena 2W inversa 60s 2_bias_0p0mA_pulso_-0p003mA.csv"
+t_el_shift = 0.0  # Fine-tune shift (s) of electrical pulse start relative to t_on
 r0_pad_um = 250.0 # Circular pad radius (µm) for fixed-r0 fit (set None to fit free r0 only)
 
 df_el = pd.read_csv(CSV_EL)
 pulse_el = df_el["I bias (mA)"].isna() & df_el["Rinst 1 (Ohm)"].notna()
 t_el_p = df_el.loc[pulse_el, "Tiempo (s)"].to_numpy() if "Tiempo (s)" in df_el.columns else df_el.loc[pulse_el, "Tiempo (min)"].to_numpy() * 60.0
-t_el_p = t_el_p - t_el_p[0]  # Pulse elapsed time: 0 -> pulse duration (s)
+t_el_p = (t_el_p - t_el_p[0]) + t_s[0] + t_el_shift  # Align electrical pulse onto real video clock
 V_p = df_el.loc[pulse_el, "Vinst 1 (V)"].to_numpy()
 R_p_MOhm = df_el.loc[pulse_el, "Rinst 1 (Ohm)"].to_numpy() * 1e-6  # MΩ
 
-# Express optical timestamps in the same pulse-elapsed-time frame [0, t_pulse_end]
-t_opt = t_s - t_on_video
-t_fit_opt = t_fit - t_on_video
-t_end = min(t_el_p[-1], t_off - t_on_video)
+# Keep optical and electrical timestamps in real video time [t_start, t_end]
+t_opt = t_s
+t_fit_opt = t_fit
+t_start = max(t_s[0], t_el_p[0])
+t_end = min(t_el_p[-1], t_off)
 sigma_R = float(np.std(np.diff(R_p_MOhm)) / np.sqrt(2.0))
 
 
@@ -418,15 +443,15 @@ def fit_R_vs(u, R_vals, name):
     return u_m, R_m, pred, popt, chi2r
 
 
-# Sample R(t) on the optical timestamps within the shared pulse window [0, t_end]
-ov_fit = (t_fit_opt >= 0.0) & (t_fit_opt <= t_end)
+# Sample R(t) on the optical timestamps within the shared pulse window [t_start, t_end]
+ov_fit = (t_fit_opt >= t_start) & (t_fit_opt <= t_end)
 t_ov = t_fit_opt[ov_fit]
 R_at_fit = np.interp(t_ov, t_el_p, R_p_MOhm)
 xf_ov = xf[ov_fit]
 sL_ov = np.interp(t_ov, t_opt, s_left_fixed)
 M_ov = np.interp(t_ov, t_opt, M_t)
 
-print(f"Pulse alignment: t_on_video = {t_on_video:+.2f} s | window = [0, {t_end:.2f}] s | σ_R = {sigma_R:.4f} MΩ")
+print(f"Pulse alignment: window = [{t_start:.2f}, {t_end:.2f}] s (t_el_shift={t_el_shift:+.2f} s) | σ_R = {sigma_R:.4f} MΩ")
 
 # 2D radial model for H3a: R(xf) = R0 + A * ln(1 + xf / r0), with ΔR_sq = 2πA
 m_xf = np.isfinite(xf_ov) & np.isfinite(R_at_fit)
@@ -478,25 +503,26 @@ u_M,  R_M,  pred_M,  _, c2r_M  = fit_R_vs(M_ov,  R_at_fit, "M(t)")
 
 fig, axes = plt.subplots(2, 2, figsize=(12, 8))
 
-# 1. Shared pulse-time axis: V(t) & R(t) directly alongside xf(t), s_left(t), M(t)
+# 1. Shared real-time axis: V(t) & R(t) directly alongside xf(t), s_left(t), M(t)
 ax_t = axes[0, 0]
-el_win = t_el_p <= t_end
-opt_win = (t_opt >= 0.0) & (t_opt <= t_end)
+el_win = (t_el_p >= t_start) & (t_el_p <= t_end)
+opt_win = (t_opt >= t_start) & (t_opt <= t_end)
 xf_valid = np.isfinite(xf_ov)
 xf_max = np.nanmax(xf_ov)
 ax_t.plot(t_el_p[el_win], norm01(R_p_MOhm[el_win]), color="crimson", lw=2.0,
           label=f"R(t) / V(t) [{R_p_MOhm[el_win].min():.2f}→{R_p_MOhm[el_win].max():.2f} MΩ]")
 if np.any(xf_valid):
     first_i = np.where(xf_valid)[0][0]
-    ax_t.plot([0.0, t_ov[first_i]], [0.0, xf_ov[first_i] / xf_max], ":", color="black", lw=1.2)
+    ax_t.plot([t_start, t_ov[first_i]], [0.0, xf_ov[first_i] / xf_max], ":", color="black", lw=1.2)
     ax_t.plot(t_ov[xf_valid], xf_ov[xf_valid] / xf_max, "o-", ms=2.2, color="black", lw=1.2, label=r"$x_f(t) / x_{f,\max}$")
 ax_t.plot(t_opt[opt_win], norm01(s_left_fixed[opt_win]), color="purple", lw=1.5, ls="--", label=r"$s_{\mathrm{left}}(t)$ (norm)")
 ax_t.plot(t_opt[opt_win], norm01(M_t[opt_win]), color="teal", lw=1.5, ls="-.", label=r"$M(t)$ (norm)")
 ax_v = ax_t.twinx()
-ax_v.set_ylim(V_p[el_win].min(), V_p[el_win].max())
-ax_v.set_ylabel("V(t) (V)", color="crimson")
-ax_t.set(xlabel="Tiempo de pulso transcurrido (s)", ylabel="Señal normalizada (0–1)",
-         xlim=(-0.5, t_end+0.5), title=f"1. Eje de pulso compartido (t_on = {t_on_video:+.2f} s)")
+V_abs = np.abs(V_p[el_win])
+ax_v.set_ylim(V_abs.min(), V_abs.max())
+ax_v.set_ylabel("|V(t)| (V)" if np.nanmedian(V_p[el_win]) < 0 else "V(t) (V)", color="crimson")
+ax_t.set(xlabel="Tiempo (s)", ylabel="Señal normalizada (0–1)",
+         xlim=(t_start - 0.5, t_end + 0.5), title=f"1. Eje compartido [{t_start:.1f}–{t_end:.1f} s]")
 ax_t.legend(loc="lower right", fontsize=8)
 ax_t.grid(True, alpha=0.3)
 
@@ -570,7 +596,7 @@ print(f"R vs xf(-Δb*) (2D free r0): R0 = {p_b_free[0]:.3f} ± {np.sqrt(cov_b_fr
 fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.6))
 
 # 1. -Δb* kymograph (active pulse) with xf(-Δb*) and xf(+Δa*) overlaid
-p_kymo = (t_s >= 0.0) & (t_s <= t_off)
+p_kymo = (t_s >= t_s[0]) & (t_s <= t_off)
 vmax_db = np.percentile(np.abs(neg_db[p_kymo]), 99)
 im_b = axes[0].imshow(
     neg_db[p_kymo], aspect="auto", origin="lower", cmap="RdBu_r",
@@ -580,7 +606,9 @@ im_b = axes[0].imshow(
 axes[0].plot(xf_b, t_fit, color="navy", lw=1.8, label=r"$x_f(-\Delta b^*)$ (azul)")
 axes[0].plot(xf, t_fit, color="black", ls="--", lw=1.6, label=r"$x_f(+\Delta a^*)$ (púrpura)")
 axes[0].set(xlabel="x (µm)", ylabel="Tiempo (s)", title=r"1. Kimograma $-\Delta b^*(x, t)$ y frentes")
-axes[0].legend(loc="lower right", fontsize=8)
+if FLIP_X:
+    axes[0].invert_xaxis()
+axes[0].legend(loc="lower left" if FLIP_X else "lower right", fontsize=8)
 fig.colorbar(im_b, ax=axes[0], label=r"$-\Delta b^*$")
 
 # 2. Lead distance Δx(t) = xf(-Δb*) - xf(+Δa*) & onset vs V(t)
@@ -610,3 +638,5 @@ plt.tight_layout()
 if SAVE_FIGS:
     fig.savefig(FIG_DIR / "07_blue_phase_db_vs_da.png", dpi=200, bbox_inches="tight")
 #plt.show()
+
+# %%
