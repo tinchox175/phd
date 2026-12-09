@@ -10,13 +10,15 @@ serie a analizar (o pasás archivos por consola).
 
 Uso:
   - Interactivo: corré celda por celda en VS Code / Spyder.
-  - Consola:     python raman_analysis.py                     (usa SERIE por defecto)
+  - Consola:     python raman_analysis.py                     (usa SERIE / ARCHIVOS_SELECCIONADOS)
                  python raman_analysis.py --serie rojo_633    (o marron_532)
+                 python raman_analysis.py --pick              (abre selector gráfico de archivos)
                  python raman_analysis.py archivo1.txt ...
 """
 
 # %% 1. CONFIGURACIÓN — Editá solo esta celda
 import sys
+from datetime import datetime
 from pathlib import Path
 import pandas as pd
 
@@ -29,16 +31,51 @@ REF_DIR = BASE_DIR / "referencias_literatura"
 # Elegí qué serie experimental analizar: "marron_532" o "rojo_633"
 SERIE = "marron_532"
 
-# Permitir elegir serie por línea de comandos: --serie rojo_633
+# Selección manual de archivos a analizar:
+#   - None: analiza todos los archivos de la SERIE elegida arriba.
+#   - Lista de nombres (en ramans/txt/) o rutas completas: analiza solo esos archivos.
+#     Ej: ["Marron baseline verde.txt", "Marron 4 verde 14:16.txt", "Marron 7 verde 14:36.txt"]
+#   - [] (lista vacía): abre un diálogo gráfico para elegir los archivos.
+ARCHIVOS_SELECCIONADOS = []
+
+
+def _resolver_ruta(ruta_str: str | Path) -> Path:
+    p = Path(ruta_str)
+    if p.exists():
+        return p
+    en_data = DATA_DIR / p
+    return en_data if en_data.exists() else p
+
+
+def _elegir_archivos_dialogo(carpeta_inicial: Path = DATA_DIR) -> list[Path]:
+    import tkinter as tk
+    from tkinter import filedialog
+
+    root = tk.Tk()
+    root.withdraw()
+    seleccion = filedialog.askopenfilenames(
+        title="Seleccionar espectros Raman (.txt)",
+        initialdir=str(carpeta_inicial if carpeta_inicial.exists() else BASE_DIR),
+        filetypes=[("Espectros TXT", "*.txt"), ("Todos los archivos", "*.*")],
+    )
+    root.destroy()
+    return [Path(p) for p in seleccion]
+
+
+# Permitir elegir serie, --pick o archivos por línea de comandos
 _args_extra = []
+_usar_pick = False
 if __name__ == "__main__" and len(sys.argv) > 1:
     i = 1
     while i < len(sys.argv):
         if sys.argv[i] == "--serie" and i + 1 < len(sys.argv):
             SERIE = sys.argv[i + 1]
             i += 2
+        elif sys.argv[i] == "--pick":
+            _usar_pick = True
+            i += 1
         else:
-            _args_extra.append(Path(sys.argv[i]))
+            _args_extra.append(_resolver_ruta(sys.argv[i]))
             i += 1
 
 # Base de datos unificada de las 6 formas (LB, LS, EB, ES, PB, PS)
@@ -47,7 +84,9 @@ DB_FORMAS_JSON = REF_DIR / "bandas_formas_pani.json"
 if SERIE == "rojo_633":
     LASER_NM = 633
     CARPETA_SALIDA = BASE_DIR / "resultados_raman" / "rojo_633"
-    ARCHIVOS_EXP = sorted(DATA_DIR.glob("pani_rojo*633nm*.txt"))
+    ARCHIVOS_EXP = rc.ordenar_rutas_serie(
+        p for p in DATA_DIR.glob("Rojo*.txt") if "verde" not in p.stem.lower()
+    )
     BANDAS_REF_JSON = REF_DIR / "bandas_referencia_633nm_mazeikiene2019.json"
     ARCHIVOS_REF = [
         REF_DIR / "ref_c_emeraldina_647nm.txt",
@@ -57,16 +96,16 @@ if SERIE == "rojo_633":
         REF_DIR / "ref_fig4_pani_pss_hidrogel_647nm.txt",
     ]
     MUESTRAS_DESTACADAS = [
-        "pani_rojo_ini",
-        "pani_rojo_1",
-        "pani_rojo4",
-        "pani_rojo6",
-        "pani_rojo_azul",
+        "Rojo baseline rojo",
+        "Rojo 1 rojo 14:08",
+        "Rojo 5 rojo 15:19",
+        "Rojo 9 rojo medio 15:42",
+        "Rojo en-azul post 15:42",
     ]
 else:
     LASER_NM = 532
     CARPETA_SALIDA = BASE_DIR / "resultados_raman" / "marron_532"
-    ARCHIVOS_EXP = sorted(DATA_DIR.glob("pani_marron*532nm*.txt"))
+    ARCHIVOS_EXP = rc.ordenar_rutas_serie(DATA_DIR.glob("Marron*verde*.txt"))
     BANDAS_REF_JSON = REF_DIR / "bandas_referencia_532nm_mazeikiene2019.json"
     ARCHIVOS_REF = [
         REF_DIR / "ref_a_leucoemeraldina_458nm.txt",
@@ -76,26 +115,49 @@ else:
         REF_DIR / "ref_fig4_pani_pss_hidrogel_647nm.txt",
     ]
     MUESTRAS_DESTACADAS = [
-        "pani_marron_ini_8s",
-        "pani_marron_1",
-        "pani_marron_4",
-        "pani_marron_6",
-        "pani_marron_azulfinal",
+        "Marron baseline verde",
+        "Marron 1 verde ini",
+        "Marron 4 verde 14:16",
+        "Marron 7 verde 14:36",
+        "Marron 10 verde lejos",
     ]
 
-if _args_extra:
+if _usar_pick:
+    ARCHIVOS_EXP = _elegir_archivos_dialogo()
+    LASER_NM = None
+elif _args_extra:
     ARCHIVOS_EXP = _args_extra
     LASER_NM = None  # se autodetecta de los archivos
+elif ARCHIVOS_SELECCIONADOS is not None:
+    if len(ARCHIVOS_SELECCIONADOS) == 0:
+        ARCHIVOS_EXP = _elegir_archivos_dialogo()
+    else:
+        ARCHIVOS_EXP = [_resolver_ruta(p) for p in ARCHIVOS_SELECCIONADOS]
+    LASER_NM = None
+
+if not ARCHIVOS_EXP:
+    raise SystemExit("No se seleccionaron archivos para analizar.")
+
+# Crear una carpeta única para esta corrida dentro de resultados_raman/<serie>/
+_timestamp_run = datetime.now().strftime("%Y%m%d_%H%M%S")
+_carpeta_base = CARPETA_SALIDA
+CARPETA_SALIDA = _carpeta_base / f"run_{_timestamp_run}"
+_idx_run = 1
+while CARPETA_SALIDA.exists():
+    CARPETA_SALIDA = _carpeta_base / f"run_{_timestamp_run}_{_idx_run}"
+    _idx_run += 1
 
 # Calibración opcional de silicio (520.7 cm⁻¹); dejar None si no se usa
 ARCHIVO_SILICIO = None
 
 # --- Parámetros físicos y de procesamiento ---
 CONFIG = {
-    # Recorte espectral y normalización
-    "rango_espectral": (400.0, 1750.0),
+    # Recorte espectral y normalización (None = rango completo nativo del archivo)
+    "rango_espectral": None,
     "normalizar_por_exposicion": True,
     "modo_normalizacion": "maximo",         # "maximo", "area", "vector", "pico_ref", "ninguna"
+    "picos_referencia_csv": REF_DIR / "raman_peaks_pani_pss_water_532_633nm.csv",
+    "generar_graficos": False,              # deshabilita los demás gráficos; solo genera la cascada 3x2
 
     # Preprocesamiento
     "activar_despiking": True,
@@ -133,6 +195,16 @@ CONFIG = {
 
 # %% 2. CARGA, PREPROCESAMIENTO Y CONTROL DE CALIDAD (QC)
 CARPETA_SALIDA.mkdir(parents=True, exist_ok=True)
+(CARPETA_SALIDA / "archivos_seleccionados.txt").write_text(
+    "\n".join([
+        f"# Corrida: {_timestamp_run}",
+        f"# Serie: {SERIE}",
+        f"# Archivos ({len(ARCHIVOS_EXP)}):",
+        *[str(Path(p).resolve()) for p in ARCHIVOS_EXP],
+        "",
+    ]),
+    encoding="utf-8",
+)
 bandas_ref = rc.cargar_bandas_json(BANDAS_REF_JSON)
 db_formas = rc.cargar_db_formas(DB_FORMAS_JSON)
 delta_si = rc.calibrar_silicio(ARCHIVO_SILICIO, CONFIG) if ARCHIVO_SILICIO else 0.0
@@ -153,6 +225,7 @@ for ruta, nombre in rc.asignar_nombres_unicos(ARCHIVOS_EXP):
     }).to_csv(CARPETA_SALIDA / f"preprocesado_{nombre}.csv", index=False)
 
 laser_detectado = LASER_NM or rc.detectar_laser_nm(espectros)
+CONFIG["laser_nm_activo"] = laser_detectado
 print(f"Serie '{SERIE}' ({laser_detectado} nm): cargados {len(espectros)} espectros.")
 df_qc = rc.control_calidad(espectros, CONFIG)
 df_qc.to_csv(CARPETA_SALIDA / "metadatos_horiba.csv", index=False)
@@ -197,5 +270,7 @@ df_sim_ref = rc.comparar_con_referencias(
     carpeta_salida=CARPETA_SALIDA,
     muestras_destacadas=MUESTRAS_DESTACADAS,
 )
+
+rc.graficar_cascada_por_forma(espectros, CONFIG, CARPETA_SALIDA, laser_detectado)
 
 print(f"\nListo. Resultados de '{SERIE}' guardados en: {CARPETA_SALIDA}")

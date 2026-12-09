@@ -38,6 +38,26 @@ def nombre_corto_muestra(ruta: Path) -> str:
     return s.strip("_ ") or Path(ruta).stem
 
 
+def ordenar_rutas_serie(rutas: Sequence[Path]) -> List[Path]:
+    """Ordena archivos experimentales cronológicamente: baseline -> 1..N -> en-azul -> lejos."""
+    def _clave(p: Path):
+        s = p.stem.lower()
+        if "baseline" in s:
+            m_b = re.search(r"baseline\s+\w+\s*(\d+)?", s)
+            sub = int(m_b.group(1)) if (m_b and m_b.group(1)) else 1
+            return (0, sub, s)
+        m_n = re.search(r"^(?:marron|rojo)\s+(\d+)\b", s)
+        if m_n:
+            return (1, int(m_n.group(1)), s)
+        if "en-azul" in s or "azul" in s:
+            return (2, 0, s)
+        if "lejos" in s:
+            return (3, 0, s)
+        return (4, 0, s)
+
+    return sorted([Path(p) for p in rutas], key=_clave)
+
+
 def asignar_nombres_unicos(rutas: Sequence[Path]) -> List[Tuple[Path, str]]:
     """Asigna nombres cortos únicos; si hay colisiones agrega tiempo de adquisición o sufijo."""
     bases = [nombre_corto_muestra(p) for p in rutas]
@@ -80,6 +100,73 @@ def _a_float(tok: str) -> float:
 def _primer_numero(texto: str) -> Optional[float]:
     m = re.search(r"[-+]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?", str(texto))
     return _a_float(m.group(0)) if m else None
+
+
+_COLOR_ESPECIE_PICO = {
+    "LB": "#7f7f7f",
+    "LS": "#17becf",
+    "EB": "#1f77b4",
+    "ES": "#2ca02c",
+    "PB": "#9467bd",
+    "PS": "#d62728",
+    "Phenazine": "#8c564b",
+    "PSS": "#ff7f0e",
+    "Water": "#008080",
+}
+
+
+def cargar_picos_csv(ruta_csv: Path, laser_nm: Optional[int] = None) -> List[Tuple[float, str, str, str]]:
+    """Carga picos de referencia (cm^-1, especie, nombre, diagnostic_tier) desde el CSV compilado."""
+    if not Path(ruta_csv).exists():
+        return []
+    df = pd.read_csv(ruta_csv)
+    col = "peak_633nm_cm1" if laser_nm == 633 else "peak_532nm_cm1"
+    if col not in df.columns:
+        return []
+    picos: List[Tuple[float, str, str, str]] = []
+    for _, row in df.iterrows():
+        val = pd.to_numeric(row[col], errors="coerce")
+        if pd.notna(val):
+            picos.append((
+                float(val),
+                str(row.get("species", "")),
+                str(row.get("peak_name", "")),
+                str(row.get("diagnostic_tier", "Group_Coordinate")),
+            ))
+    picos.sort(key=lambda t: t[0])
+    return picos
+
+
+def _dibujar_barras_picos(
+    ax: plt.Axes,
+    nu_lo: float,
+    nu_hi: float,
+    cfg: Dict,
+    y_top: Optional[float] = None,
+    mostrar_etiquetas: bool = True,
+) -> None:
+    """Dibuja barras verticales en todos los picos de referencia del CSV dentro de [nu_lo, nu_hi]."""
+    fuente = cfg.get("picos_referencia_csv")
+    if not fuente:
+        return
+    picos = fuente if isinstance(fuente, list) else cargar_picos_csv(Path(fuente), cfg.get("laser_nm_activo"))
+    if not picos:
+        return
+
+    ultima_etq = -1e9
+    for item in picos:
+        pos, esp = item[0], item[1]
+        if nu_lo <= pos <= nu_hi:
+            col = _COLOR_ESPECIE_PICO.get(esp, "gray")
+            ax.axvline(pos, color=col, ls="--", lw=0.75, alpha=0.45, zorder=1)
+            if mostrar_etiquetas and pos - ultima_etq >= 22.0:
+                if y_top is not None:
+                    ax.text(pos, y_top, f"{pos:.0f}", rotation=90, ha="center", va="bottom",
+                            fontsize=6.8, color="#444444")
+                else:
+                    ax.text(pos, 0.985, f"{pos:.0f}", transform=ax.get_xaxis_transform(),
+                            rotation=90, ha="center", va="top", fontsize=6.5, color="#444444")
+                ultima_etq = pos
 
 
 def cargar_espectro(ruta: Path, cfg: Dict, nombre_custom: Optional[str] = None) -> Dict:
@@ -526,23 +613,24 @@ def deconvolucionar(esp: Dict, cfg: Dict, carpeta_salida: Path) -> pd.DataFrame:
                 "chi2": round(chi2, 2), "chi2_red": round(chi2r, 3), "dof": dof,
             })
 
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9.5, 6.0), sharex=True, gridspec_kw={"height_ratios": [3.2, 1.0]})
-        ax1.plot(xw, yw, ".", ms=2.5, color="black", alpha=0.5, label="Experimental")
-        ax1.plot(xw, y_fit, "-", color="crimson", lw=1.8, label=rf"Ajuste ($\chi^2_r$={chi2r:.2f})")
-        for k, ((pk, cy), col) in enumerate(zip(comps, plt.cm.tab10(np.linspace(0, 1, max(n_p, 1)))), start=1):
-            ax1.fill_between(xw, 0.0, cy, color=col, alpha=0.22)
-            ax1.plot(xw, cy, "--", lw=1.0, color=col, label=f"C{k:02d}: {pk[1]:.1f} cm⁻¹")
-        ax1.set(ylabel=f"Intensidad ({esp['unidad_y']})", title=f"Deconvolución — {esp['nombre']} [{v0:.0f}–{v1:.0f} cm⁻¹]")
-        ax1.legend(fontsize=7.5, ncol=2); ax1.grid(True, alpha=0.3)
-        ax2.axhline(0.0, color="black", ls="--", lw=0.8)
-        ax2.fill_between(xw, -sigma, sigma, color="gray", alpha=0.2)
-        ax2.plot(xw, res, "-", color="navy", lw=1.0)
-        ax2.set(xlabel=r"Desplazamiento Raman ($\mathrm{cm}^{-1}$)", ylabel="Residuos")
-        ax2.grid(True, alpha=0.3)
-        plt.tight_layout()
-        suf = f"_v{iv}" if len(ventanas) > 1 else ""
-        fig.savefig(carpeta_salida / f"deconvolucion_{esp['nombre']}{suf}.png", dpi=cfg["dpi_figuras"], bbox_inches="tight")
-        plt.close(fig)
+        if cfg.get("generar_graficos", True):
+            fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9.5, 6.0), sharex=True, gridspec_kw={"height_ratios": [3.2, 1.0]})
+            ax1.plot(xw, yw, ".", ms=2.5, color="black", alpha=0.5, label="Experimental")
+            ax1.plot(xw, y_fit, "-", color="crimson", lw=1.8, label=rf"Ajuste ($\chi^2_r$={chi2r:.2f})")
+            for k, ((pk, cy), col) in enumerate(zip(comps, plt.cm.tab10(np.linspace(0, 1, max(n_p, 1)))), start=1):
+                ax1.fill_between(xw, 0.0, cy, color=col, alpha=0.22)
+                ax1.plot(xw, cy, "--", lw=1.0, color=col, label=f"C{k:02d}: {pk[1]:.1f} cm⁻¹")
+            ax1.set(ylabel=f"Intensidad ({esp['unidad_y']})", title=f"Deconvolución — {esp['nombre']} [{v0:.0f}–{v1:.0f} cm⁻¹]")
+            ax1.legend(fontsize=7.5, ncol=2); ax1.grid(True, alpha=0.3)
+            ax2.axhline(0.0, color="black", ls="--", lw=0.8)
+            ax2.fill_between(xw, -sigma, sigma, color="gray", alpha=0.2)
+            ax2.plot(xw, res, "-", color="navy", lw=1.0)
+            ax2.set(xlabel=r"Desplazamiento Raman ($\mathrm{cm}^{-1}$)", ylabel="Residuos")
+            ax2.grid(True, alpha=0.3)
+            plt.tight_layout()
+            suf = f"_v{iv}" if len(ventanas) > 1 else ""
+            fig.savefig(carpeta_salida / f"deconvolucion_{esp['nombre']}{suf}.png", dpi=cfg["dpi_figuras"], bbox_inches="tight")
+            plt.close(fig)
 
     df_dec = pd.DataFrame(filas)
     if not df_dec.empty:
@@ -583,6 +671,8 @@ def control_calidad(espectros: List[Dict], cfg: Dict) -> pd.DataFrame:
 
 
 def graficar_diagnostico(esp: Dict, cfg: Dict, carpeta_salida: Path) -> None:
+    if not cfg.get("generar_graficos", True):
+        return
     nu = esp["nu"]
     fig, axes = plt.subplots(3, 1, figsize=(10.5, 8.6), sharex=True)
     axes[0].plot(nu, esp["intensidad_cruda"], color="steelblue", lw=1.1, label="Crudo")
@@ -594,18 +684,9 @@ def graficar_diagnostico(esp: Dict, cfg: Dict, carpeta_salida: Path) -> None:
     axes[0].legend(fontsize=8); axes[0].grid(True, alpha=0.3)
 
     axes[1].plot(nu, esp["intensidad_limpia"], color="black", lw=1.3, label="Preprocesado")
-    df_inv = esp["inventario"]
-    for met, (col, mk) in {"Ambos": ("crimson", "o"), "Solo_Prominencia": ("teal", "^"),
-                           "Solo_2daDerivada (posible hombro)": ("darkorange", "s")}.items():
-        sub = df_inv[df_inv["metodo_deteccion"] == met]
-        if sub.empty:
-            continue
-        axes[1].scatter(sub["posicion_cm1"], sub["intensidad"], color=col, marker=mk, s=34, zorder=5, label=met)
-        for _, r in sub.iterrows():
-            axes[1].annotate(f"{r['posicion_cm1']:.0f}", (r["posicion_cm1"], r["intensidad"]),
-                             textcoords="offset points", xytext=(0, 6), ha="center", fontsize=7, color=col)
-    axes[1].set(ylabel=f"Intensidad ({esp['unidad_y']})", title="2. Espectro limpio y detección dual")
-    axes[1].margins(y=0.14); axes[1].legend(fontsize=8); axes[1].grid(True, alpha=0.3)
+    _dibujar_barras_picos(axes[1], float(nu[0]), float(nu[-1]), cfg, mostrar_etiquetas=True)
+    axes[1].set(ylabel=f"Intensidad ({esp['unidad_y']})", title="2. Espectro limpio y picos de referencia")
+    axes[1].margins(y=0.16); axes[1].legend(fontsize=8); axes[1].grid(True, alpha=0.3)
 
     axes[2].plot(nu, esp["neg_d2"], color="purple", lw=1.0, label=r"$-d^2I / d\tilde{\nu}^2$")
     axes[2].axhline(0.0, color="gray", ls=":", lw=0.8)
@@ -661,7 +742,7 @@ def comparar_cocientes_y_corrimientos(espectros: List[Dict], cfg: Dict, carpeta_
     df_rel = pd.DataFrame(filas)
     df_rel.to_csv(carpeta_salida / "comparacion_picos.csv", index=False)
 
-    if len(espectros) >= 1 and (pares or bandas):
+    if cfg.get("generar_graficos", True) and len(espectros) >= 1 and (pares or bandas):
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.8))
         xi = np.arange(len(espectros))
         noms = [e["nombre"] for e in espectros]
@@ -690,7 +771,7 @@ def comparar_cocientes_y_corrimientos(espectros: List[Dict], cfg: Dict, carpeta_
 
 
 def comparar_multi_espectros(espectros: List[Dict], cfg: Dict, carpeta_salida: Path) -> None:
-    if len(espectros) < 2:
+    if not cfg.get("generar_graficos", True) or len(espectros) < 2:
         return
     nu_min = max(float(e["nu"][0]) for e in espectros)
     nu_max = min(float(e["nu"][-1]) for e in espectros)
@@ -711,6 +792,8 @@ def comparar_multi_espectros(espectros: List[Dict], cfg: Dict, carpeta_salida: P
         ax1.plot(nu_c, yi, lw=1.3, color=c, label=nm)
         ax2.plot(nu_c, yi + i * paso, lw=1.3, color=c)
         ax2.text(nu_c[-1], yi[-1] + i * paso, f"  {nm}", va="center", fontsize=8, color=c)
+    _dibujar_barras_picos(ax1, nu_min, nu_max, cfg, mostrar_etiquetas=True)
+    _dibujar_barras_picos(ax2, nu_min, nu_max, cfg, mostrar_etiquetas=True)
     ax1.set(xlabel=r"Desplazamiento Raman ($\mathrm{cm}^{-1}$)", ylabel=etq, title="1. Superposición normalizada")
     ax1.legend(fontsize=7.5, ncol=2 if len(noms) > 8 else 1); ax1.grid(True, alpha=0.3)
     ax2.set(xlabel=r"Desplazamiento Raman ($\mathrm{cm}^{-1}$)", ylabel=f"{etq} (apilado)", title="2. Espectros apilados (waterfall)")
@@ -809,57 +892,61 @@ def comparar_con_referencias(
         exps_plot = [espectros_exp[i] for i in idxs]
 
     # --- Figura A: Waterfall Experimentales (sólidas) + Referencias (punteadas) + Bandas marcadoras ---
-    todos = [(e["nombre"], e["nu"], e["intensidad_norm"], False) for e in exps_plot] + [
-        (f"REF: {r['nombre']}", r["nu"], r["intensidad_norm"], True) for r in refs
-    ]
-    nu_lo = min(float(t[1][0]) for t in todos)
-    nu_hi = max(float(t[1][-1]) for t in todos)
-    rango = cfg.get("rango_espectral")
-    if rango:
-        nu_lo, nu_hi = max(nu_lo, rango[0]), min(nu_hi, rango[1])
+    if cfg.get("generar_graficos", True):
+        todos = [(e["nombre"], e["nu"], e["intensidad_norm"], False) for e in exps_plot] + [
+            (f"REF: {r['nombre']}", r["nu"], r["intensidad_norm"], True) for r in refs
+        ]
+        nu_lo = min(float(t[1][0]) for t in todos)
+        nu_hi = max(float(t[1][-1]) for t in todos)
+        rango = cfg.get("rango_espectral")
+        if rango:
+            nu_lo, nu_hi = max(nu_lo, rango[0]), min(nu_hi, rango[1])
 
-    fig, ax = plt.subplots(figsize=(12.5, max(6.0, 0.85 * len(todos) + 2.2)))
-    paso = 1.15
-    cols_exp = plt.cm.viridis(np.linspace(0.1, 0.82, max(len(exps_plot), 1)))
-    paleta_ref = ["#d62728", "#1f77b4", "#d95f02", "#984ea3", "#2ca02c", "#8c564b", "#e7298a", "#666666"]
-    cols_ref = [paleta_ref[i % len(paleta_ref)] for i in range(max(len(refs), 1))]
-    ie, ir = 0, 0
-    for idx, (nm, nu_i, y_i, es_ref) in enumerate(todos):
-        m = (nu_i >= nu_lo) & (nu_i <= nu_hi)
-        yn = y_i[m] / max(float(np.max(y_i[m])), 1e-9) if np.any(m) else y_i
-        nu_m = nu_i[m] if np.any(m) else nu_i
-        off = idx * paso
-        if es_ref:
-            col = cols_ref[ir]; ir += 1
-            ax.plot(nu_m, yn + off, "--", lw=1.5, color=col)
-            ax.text(nu_hi + 14, off + 0.35, nm, fontsize=8, color=col, fontweight="bold", va="center")
+        fig, ax = plt.subplots(figsize=(12.5, max(6.0, 0.85 * len(todos) + 2.2)))
+        paso = 1.15
+        cols_exp = plt.cm.viridis(np.linspace(0.1, 0.82, max(len(exps_plot), 1)))
+        paleta_ref = ["#d62728", "#1f77b4", "#d95f02", "#984ea3", "#2ca02c", "#8c564b", "#e7298a", "#666666"]
+        cols_ref = [paleta_ref[i % len(paleta_ref)] for i in range(max(len(refs), 1))]
+        ie, ir = 0, 0
+        for idx, (nm, nu_i, y_i, es_ref) in enumerate(todos):
+            m = (nu_i >= nu_lo) & (nu_i <= nu_hi)
+            yn = y_i[m] / max(float(np.max(y_i[m])), 1e-9) if np.any(m) else y_i
+            nu_m = nu_i[m] if np.any(m) else nu_i
+            off = idx * paso
+            if es_ref:
+                col = cols_ref[ir]; ir += 1
+                ax.plot(nu_m, yn + off, "--", lw=1.5, color=col)
+                ax.text(nu_hi + 14, off + 0.35, nm, fontsize=8, color=col, fontweight="bold", va="center")
+            else:
+                col = cols_exp[ie]; ie += 1
+                ax.plot(nu_m, yn + off, "-", lw=1.6, color=col)
+                ax.text(nu_hi + 14, off + 0.35, nm, fontsize=8.5, color=col, va="center")
+
+        # Líneas verticales de todos los picos de referencia (CSV compilado o JSON)
+        y_top = len(todos) * paso + 0.1
+        if cfg.get("picos_referencia_csv"):
+            _dibujar_barras_picos(ax, nu_lo, nu_hi, cfg, y_top=y_top, mostrar_etiquetas=True)
         else:
-            col = cols_exp[ie]; ie += 1
-            ax.plot(nu_m, yn + off, "-", lw=1.6, color=col)
-            ax.text(nu_hi + 14, off + 0.35, nm, fontsize=8.5, color=col, va="center")
+            ultima_etq = -1e9
+            for _, pos_b in sorted(bandas_marcadoras.items(), key=lambda kv: kv[1]):
+                if nu_lo <= pos_b <= nu_hi:
+                    ax.axvline(pos_b, color="gray", ls=":", lw=0.75, alpha=0.6)
+                    if pos_b - ultima_etq >= 24.0:
+                        ax.text(pos_b, y_top, f"{pos_b:.0f}", rotation=90, ha="center", va="bottom", fontsize=7, color="#444444")
+                        ultima_etq = pos_b
 
-    # Líneas verticales de bandas marcadoras del JSON (evitando superposición de etiquetas)
-    y_top = len(todos) * paso + 0.1
-    ultima_etq = -1e9
-    for _, pos_b in sorted(bandas_marcadoras.items(), key=lambda kv: kv[1]):
-        if nu_lo <= pos_b <= nu_hi:
-            ax.axvline(pos_b, color="gray", ls=":", lw=0.75, alpha=0.6)
-            if pos_b - ultima_etq >= 24.0:
-                ax.text(pos_b, y_top, f"{pos_b:.0f}", rotation=90, ha="center", va="bottom", fontsize=7, color="#444444")
-                ultima_etq = pos_b
-
-    ax.set(
-        xlabel=r"Desplazamiento Raman ($\mathrm{cm}^{-1}$)",
-        ylabel="Intensidad normalizada (apilada)",
-        xlim=(nu_lo, nu_hi + 0.32 * (nu_hi - nu_lo)),
-        ylim=(-0.15, y_top + 0.75),
-        title="Comparación: Espectros Experimentales (sólida) vs. Referencias de Literatura (punteada)",
-    )
-    ax.set_yticks([])
-    ax.grid(True, axis="x", alpha=0.2)
-    plt.tight_layout()
-    fig.savefig(carpeta_salida / "comparacion_vs_referencias.png", dpi=cfg["dpi_figuras"], bbox_inches="tight")
-    plt.close(fig)
+        ax.set(
+            xlabel=r"Desplazamiento Raman ($\mathrm{cm}^{-1}$)",
+            ylabel="Intensidad normalizada (apilada)",
+            xlim=(nu_lo, nu_hi + 0.32 * (nu_hi - nu_lo)),
+            ylim=(-0.15, y_top + 0.75),
+            title="Comparación: Espectros Experimentales (sólida) vs. Referencias de Literatura (punteada)",
+        )
+        ax.set_yticks([])
+        ax.grid(True, axis="x", alpha=0.2)
+        plt.tight_layout()
+        fig.savefig(carpeta_salida / "comparacion_vs_referencias.png", dpi=cfg["dpi_figuras"], bbox_inches="tight")
+        plt.close(fig)
 
     # --- Tabla de similitud coseno: cada muestra experimental vs. cada espectro de referencia ---
     if not refs:
@@ -898,7 +985,7 @@ def cargar_db_formas(ruta_json: Path) -> Dict:
 
 
 def detectar_laser_nm(espectros: List[Dict], default_nm: int = 532) -> int:
-    """Infiere el láser dominante (532 o 633 nm) desde los metadatos o nombres de archivo."""
+    """Infiere el láser dominante (532 o 633 nm) desde metadatos, nombre o rango espectral."""
     conteo: Dict[int, int] = {}
     for esp in espectros:
         txt = " ".join(
@@ -907,7 +994,17 @@ def detectar_laser_nm(espectros: List[Dict], default_nm: int = 532) -> int:
         m = re.search(r"(325|442|458|488|514|532|633|647|785|1064)", txt)
         if m:
             wl = int(m.group(1))
-            conteo[wl] = conteo.get(wl, 0) + 1
+        else:
+            stem = Path(esp.get("ruta", "")).stem.lower()
+            if "verde" in stem:
+                wl = 532
+            elif re.search(r"\brojo\b", stem.split(None, 1)[-1] if " " in stem else stem):
+                wl = 633
+            elif len(esp.get("nu", [])) > 0:
+                wl = 532 if float(esp["nu"][0]) < 500.0 else 633
+            else:
+                continue
+        conteo[wl] = conteo.get(wl, 0) + 1
     if not conteo:
         return default_nm
     return max(conteo.items(), key=lambda kv: kv[1])[0]
@@ -1074,6 +1171,8 @@ def _graficar_espectros_formas(
     laser_nm: int,
 ) -> None:
     """Waterfall de espectros con bandas sombreadas por forma de PANI (LB, LS, EB, ES, PB, PS)."""
+    if not cfg.get("generar_graficos", True):
+        return
     n = len(espectros)
     if n == 0:
         return
@@ -1147,6 +1246,8 @@ def _graficar_espectros_formas(
 
 def _graficar_evolucion_formas(df_resumen: pd.DataFrame, cfg: Dict, carpeta_salida: Path, laser_nm: int) -> None:
     """Dashboard 2x2 con cocientes diagnósticos (± error) y composición relativa de marcadores."""
+    if not cfg.get("generar_graficos", True):
+        return
     n = len(df_resumen)
     if n == 0:
         return
@@ -1238,6 +1339,9 @@ def analizar_formas_pani(
     LB, LS, EB, ES, PB y PS, calcula cocientes con propagación de errores, clasifica
     cada muestra y genera tablas + figuras focalizadas en formas.
     """
+    if not espectros:
+        print("\n[Advertencia] No hay espectros cargados para analizar formas PANI.")
+        return pd.DataFrame()
     wl = laser_nm or detectar_laser_nm(espectros, default_nm=532)
     filas_resumen = []
     picos_asignados = []
@@ -1348,3 +1452,106 @@ def analizar_formas_pani(
     print(f"\n--- Resumen de Formas PANI (LB, LS, EB, ES, PB, PS) — Láser {wl} nm ---")
     print(df_res[cols_print].to_string(index=False))
     return df_res
+
+
+def graficar_cascada_por_forma(
+    espectros: List[Dict],
+    cfg: Dict,
+    carpeta_salida: Path,
+    laser_nm: Optional[int] = None,
+) -> None:
+    """Grilla 3x2 (PB/PS, EB/ES, LB/LS) con la misma cascada y barras verticales de cada forma."""
+    if not espectros:
+        return
+    fuente_csv = cfg.get("picos_referencia_csv")
+    if not fuente_csv:
+        return
+    wl = laser_nm or cfg.get("laser_nm_activo") or detectar_laser_nm(espectros)
+    picos_todos = cargar_picos_csv(Path(fuente_csv), wl)
+
+    disposicion = [
+        ("PB", "Pernigranilina Base (PB)"),
+        ("PS", "Pernigranilina Sal (PS)"),
+        ("EB", "Emeraldina Base (EB)"),
+        ("ES", "Emeraldina Sal (ES)"),
+        ("LB", "Leucoemeraldina Base (LB)"),
+        ("LS", "Leucoemeraldina Sal (LS)"),
+    ]
+
+    nu_lo = min(float(e["nu"][0]) for e in espectros)
+    nu_hi = max(float(e["nu"][-1]) for e in espectros)
+    paso = float(cfg.get("desplazamiento_waterfall", 1.15))
+    n = len(espectros)
+    y_top = n * paso + 0.15
+
+    h_fig = max(10.5, 1.35 * n + 6.5)
+    fig, axes = plt.subplots(3, 2, figsize=(16.0, h_fig), sharex=True, sharey=True)
+    cols = plt.cm.viridis(np.linspace(0.08, 0.88, max(n, 1)))
+
+    for ax, (forma_cod, forma_tit) in zip(axes.flat, disposicion):
+        col_forma = _COLOR_ESPECIE_PICO.get(forma_cod, "#444444")
+        for i, (esp, col) in enumerate(zip(espectros, cols)):
+            nu_i = esp["nu"]
+            yn = esp["intensidad_norm"] / max(float(np.max(esp["intensidad_norm"])), 1e-9)
+            off = i * paso
+            ax.plot(nu_i, yn + off, "-", lw=1.25, color=col)
+            ax.text(nu_hi + 12.0, off + 0.35, esp["nombre"], va="center", fontsize=7.2, color=col)
+
+        picos_forma = [
+            (pos, nom, tier)
+            for pos, esp_c, nom, tier in picos_todos
+            if esp_c == forma_cod and nu_lo <= pos <= nu_hi
+        ]
+        # Dibujar barras diferenciando jerarquía diagnóstica
+        etiquetados: List[float] = []
+        # Primero líneas, luego etiquetas priorizando Primary_Unique > Group_Coordinate > Secondary_Shared
+        for pos, _, tier in picos_forma:
+            if tier == "Primary_Unique":
+                ax.axvline(pos, color=col_forma, ls="--", lw=1.35, alpha=0.90, zorder=2)
+            elif tier == "Group_Coordinate":
+                ax.axvline(pos, color=col_forma, ls="--", lw=0.95, alpha=0.60, zorder=1)
+            else:
+                ax.axvline(pos, color=col_forma, ls=":", lw=0.80, alpha=0.35, zorder=1)
+
+        orden_prioridad = {"Primary_Unique": 0, "Group_Coordinate": 1, "Secondary_Shared": 2}
+        for pos, _, tier in sorted(picos_forma, key=lambda t: (orden_prioridad.get(t[2], 2), t[0])):
+            if all(abs(pos - prev) >= 22.0 for prev in etiquetados):
+                es_prim = tier == "Primary_Unique"
+                es_sec = tier == "Secondary_Shared"
+                txt = f"{pos:.0f}*" if es_prim else f"{pos:.0f}"
+                ax.text(
+                    pos,
+                    y_top,
+                    txt,
+                    rotation=90,
+                    ha="center",
+                    va="bottom",
+                    fontsize=7.3 if es_prim else (6.5 if es_sec else 6.9),
+                    color=col_forma,
+                    alpha=1.0 if es_prim else (0.55 if es_sec else 0.85),
+                    fontweight="bold" if es_prim else "normal",
+                )
+                etiquetados.append(pos)
+
+        ax.set_title(f"{forma_tit} ({wl} nm)", fontsize=10.5, fontweight="bold", color=col_forma)
+        ax.set_xlim(nu_lo, nu_hi + 0.30 * (nu_hi - nu_lo))
+        ax.set_ylim(-0.15, y_top + 0.92)
+        ax.set_yticks([])
+        ax.grid(True, axis="x", alpha=0.2)
+
+    for ax in axes[2, :]:
+        ax.set_xlabel(r"Desplazamiento Raman ($\mathrm{cm}^{-1}$)", fontsize=10)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Intensidad normalizada (apilada)", fontsize=9.5)
+
+    fig.suptitle(
+        "Barras gruesas (*): marcador primario diagnóstico  |  Guion medio: eje Sal/Base o bipolarón  |  Punteada tenue: banda compartida",
+        fontsize=9.5,
+        color="#333333",
+        y=0.995,
+    )
+    plt.tight_layout(rect=[0, 0, 1, 0.985])
+    out_path = carpeta_salida / "cascada_formas_3x2.png"
+    fig.savefig(out_path, dpi=cfg.get("dpi_figuras", 150), bbox_inches="tight")
+    plt.close(fig)
+    print(f"Gráfico 3x2 guardado en: {out_path}")

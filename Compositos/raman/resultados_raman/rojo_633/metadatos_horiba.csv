@@ -1,14 +1,14 @@
 archivo,muestra,snr_global,razon_fluorescencia,puntos_rayo_cosmico,saturacion_detectada
-pani_rojo2_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo2,26.16,7.137,0,False
-pani_rojo3_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo3,29.46,7.066,0,False
-pani_rojo4_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo4,25.33,8.388,0,False
-pani_rojo5_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo5,28.75,9.163,0,False
-pani_rojo6_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo6,33.62,4.839,0,False
-pani_rojo7_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo7,24.59,6.761,0,False
-pani_rojo8_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo8,27.84,3.934,0,False
-pani_rojo_1_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo_1,25.88,6.633,0,False
-pani_rojo_azul_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo_azul,10.77,10.319,0,False
-pani_rojo_azulb_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25__1.txt,pani_rojo_azulb,12.6,13.372,0,False
-pani_rojo_ini_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo_ini,23.44,3.601,0,False
-pani_rojo_lejos_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo_lejos,41.95,0.0,0,False
-pani_rojo_medio_3_20 s_633nm_Edge_600 (500nm)_x50_VIS_LWD_25_.txt,pani_rojo_medio,27.89,2.023,0,False
+Rojo baseline rojo.txt,Rojo baseline rojo,23.44,3.601,0,False
+Rojo 1 rojo 14:08.txt,Rojo 1 rojo 14:08,25.88,6.633,0,False
+Rojo 2 rojo 14:09.txt,Rojo 2 rojo 14:09,26.16,7.137,0,False
+Rojo 3 rojo 15:11.txt,Rojo 3 rojo 15:11,29.46,7.066,0,False
+Rojo 4 rojo 15:15.txt,Rojo 4 rojo 15:15,25.33,8.388,0,False
+Rojo 5 rojo 15:19.txt,Rojo 5 rojo 15:19,28.75,9.163,0,False
+Rojo 6 rojo 15:24.txt,Rojo 6 rojo 15:24,33.62,4.839,0,False
+Rojo 7 rojo 15:31.txt,Rojo 7 rojo 15:31,24.59,6.761,0,False
+Rojo 8 rojo 15:34.txt,Rojo 8 rojo 15:34,27.84,3.934,0,False
+Rojo 9 rojo medio 15:42.txt,Rojo 9 rojo medio 15:42,27.89,2.023,0,False
+Rojo en-azul b post 15:42.txt,Rojo en-azul b post 15:42,12.6,13.372,0,False
+Rojo en-azul post 15:42.txt,Rojo en-azul post 15:42,10.77,10.319,0,False
+Rojo lejos post en-azul.txt,Rojo lejos post en-azul,41.95,0.0,0,False
