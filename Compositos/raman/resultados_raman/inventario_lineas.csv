@@ -8,8 +8,8 @@ pani_marron_1,P06,1166.81,1020.4865,100.0,49.19,57436.2021,56.41,Ambos,C-H bend 
 pani_marron_1,P07,1261.99,215.9999,21.17,24.23,10100.2689,11.94,Solo_Prominencia,C-N+ protonado (LES) (1255)
 pani_marron_1,P08,1321.13,721.4146,70.69,60.46,49669.3501,39.88,Ambos,C~N+ polarón (ox/red) (1324)
 pani_marron_1,P09,1482.02,455.9782,44.68,23.4,20537.758,25.21,Ambos,C=N imina (red pH2) (1487)
-pani_marron_1,P10,1514.76,435.107,42.64,13.89,13643.901,24.05,Ambos,
-pani_marron_1,P11,1582.93,708.2581,69.4,81.91,76654.0598,39.15,Ambos,C=C Q 8a (ox pH2/8) (1585)
+pani_marron_1,P10,1514.76,435.107,42.64,13.89,13643.9011,24.05,Ambos,
+pani_marron_1,P11,1582.93,708.2581,69.4,81.91,76654.0599,39.15,Ambos,C=C Q 8a (ox pH2/8) (1585)
 pani_marron_1,P12,1624.48,629.2877,61.67,11.07,14379.3684,34.79,Ambos,C-C B 8a (LES/PNS pH2) (1624)
 pani_marron_2,P01,419.54,99.0351,10.62,25.58,2687.6828,5.37,Solo_Prominencia,
 pani_marron_2,P02,521.58,211.4946,22.67,22.69,5501.7712,11.47,Ambos,Amine in-plane (pH2/8) (522)
@@ -31,23 +31,23 @@ pani_marron_3,P04,817.35,337.5809,40.18,36.65,15834.2988,19.81,Ambos,C-N-C bend 
 pani_marron_3,P05,878.0,164.1973,19.54,18.76,4779.5761,9.63,Solo_Prominencia,B def. 1 (LES pH2) (884)
 pani_marron_3,P06,1166.81,840.2281,100.0,48.04,46604.8922,49.3,Ambos,C-H bend 9a (ES/EB/PNB) (1161)
 pani_marron_3,P07,1260.39,193.7066,23.05,21.71,6655.1154,11.36,Solo_Prominencia,C-N+ protonado (LES) (1255)
-pani_marron_3,P08,1319.54,598.2961,71.21,58.88,38913.5189,35.1,Ambos,C~N+ polarón (ox/red) (1324)
+pani_marron_3,P08,1319.54,598.2961,71.21,58.88,38913.5188,35.1,Ambos,C~N+ polarón (ox/red) (1324)
 pani_marron_3,P09,1483.58,391.6935,46.62,23.55,18476.2058,22.98,Ambos,C=N imina (red pH2) (1487)
-pani_marron_3,P10,1516.31,370.0824,44.05,15.1,12092.8643,21.71,Ambos,
-pani_marron_3,P11,1582.93,573.3032,68.23,84.88,66277.2298,33.64,Ambos,C=C Q 8a (ox pH2/8) (1585)
-pani_marron_3,P12,1624.48,521.9839,62.12,12.59,14048.9757,30.62,Ambos,C-C B 8a (LES/PNS pH2) (1624)
+pani_marron_3,P10,1516.31,370.0824,44.05,15.1,12092.8642,21.71,Ambos,
+pani_marron_3,P11,1582.93,573.3032,68.23,84.88,66277.2297,33.64,Ambos,C=C Q 8a (ox pH2/8) (1585)
+pani_marron_3,P12,1624.48,521.9839,62.12,12.59,14048.9756,30.62,Ambos,C-C B 8a (LES/PNS pH2) (1624)
 pani_marron_4,P01,518.08,160.7265,21.47,21.3,3838.0496,8.5,Solo_Prominencia,Amine in-plane (pH2/8) (522)
 pani_marron_4,P02,587.79,290.3309,38.79,22.07,6724.776,15.35,Ambos,
-pani_marron_4,P03,815.66,262.5022,35.07,31.48,8965.1186,13.88,Solo_Prominencia,C-N-C bend (red) (808)
+pani_marron_4,P03,815.66,262.5022,35.07,31.48,8965.1187,13.88,Solo_Prominencia,C-N-C bend (red) (808)
 pani_marron_4,P04,878.0,111.2709,14.86,15.67,2244.4046,5.88,Solo_Prominencia,B def. 1 (LES pH2) (884)
 pani_marron_4,P05,1163.56,748.5535,100.0,49.32,41308.4272,39.58,Solo_Prominencia,C-H bend 9a (ES/EB/PNB) (1161)
 pani_marron_4,P06,1168.43,723.6279,96.67,0.0,11188.8715,38.26,Solo_2daDerivada (posible hombro),C-H bend 9a (ES/EB/PNB) (1161)
 pani_marron_4,P07,1260.39,121.1436,16.18,23.94,3699.2446,6.4,Solo_Prominencia,C-N+ protonado (LES) (1255)
-pani_marron_4,P08,1319.54,489.8765,65.44,55.02,29231.8949,25.9,Ambos,C~N+ polarón (ox/red) (1324)
+pani_marron_4,P08,1319.54,489.8765,65.44,55.02,29231.895,25.9,Ambos,C~N+ polarón (ox/red) (1324)
 pani_marron_4,P09,1346.58,427.5257,57.11,0.0,6355.9863,22.6,Solo_2daDerivada (posible hombro),C~N+ polarón (LES/ES) (1343)
 pani_marron_4,P10,1483.58,364.1275,48.64,13.84,11653.7625,19.25,Solo_Prominencia,C=N imina (red pH2) (1487)
 pani_marron_4,P11,1514.76,370.0019,49.43,18.0,14795.6338,19.56,Solo_Prominencia,
-pani_marron_4,P12,1582.93,591.3627,79.0,103.06,75881.3025,31.27,Solo_Prominencia,C=C Q 8a (ox pH2/8) (1585)
+pani_marron_4,P12,1582.93,591.3627,79.0,103.06,75881.3026,31.27,Solo_Prominencia,C=C Q 8a (ox pH2/8) (1585)
 pani_marron_4,P13,1624.48,528.745,70.64,9.69,12366.0,27.95,Solo_2daDerivada (posible hombro),C-C B 8a (LES/PNS pH2) (1624)
 pani_marron_5,P01,516.33,118.2592,20.33,22.77,2917.2645,6.73,Solo_Prominencia,Amine in-plane (pH2/8) (522)
 pani_marron_5,P02,587.79,254.4091,43.73,21.45,6194.8042,14.47,Ambos,
@@ -57,7 +57,7 @@ pani_marron_5,P05,1163.56,581.7452,100.0,51.62,34464.677,33.08,Solo_Prominencia,
 pani_marron_5,P06,1255.57,92.4706,15.9,24.98,2773.2159,5.26,Solo_Prominencia,C-N+ protonado (LES) (1255)
 pani_marron_5,P07,1319.54,409.3082,70.36,55.12,23656.1992,23.28,Ambos,C~N+ polarón (ox/red) (1324)
 pani_marron_5,P08,1485.14,329.4745,56.64,11.47,8317.7757,18.74,Ambos,C=N imina (red pH2) (1487)
-pani_marron_5,P09,1514.76,338.015,58.1,15.32,11732.7788,19.22,Solo_Prominencia,
+pani_marron_5,P09,1514.76,338.015,58.1,15.32,11732.7789,19.22,Solo_Prominencia,
 pani_marron_5,P10,1596.8,518.7951,89.18,112.65,69686.3973,29.5,Solo_Prominencia,C=C Q 8a (ox pH2/8) (1585)
 pani_marron_5,P11,1624.48,472.9702,81.3,0.0,6810.3276,26.9,Solo_2daDerivada (posible hombro),C-C B 8a (LES/PNS pH2) (1624)
 pani_marron_6,P01,830.87,139.038,28.78,34.43,5751.9228,7.97,Ambos,B def. 1 (LES red) (830)
@@ -117,7 +117,7 @@ pani_marron_ini_b,P06,1197.58,198.0354,45.06,0.0,2535.5498,12.52,Solo_2daDerivad
 pani_marron_ini_b,P07,1313.16,311.3721,70.85,0.84,4562.697,19.69,Solo_2daDerivada (posible hombro),C~N+ polarón (ox/red) (1324)
 pani_marron_ini_b,P08,1322.72,331.2658,75.38,55.21,20094.6554,20.95,Solo_Prominencia,C~N+ polarón (ox/red) (1324)
 pani_marron_ini_b,P09,1486.7,277.2879,63.09,14.46,8068.4782,17.53,Ambos,C=N imina (red pH2) (1487)
-pani_marron_ini_b,P10,1516.31,249.3799,56.74,17.36,9616.3666,15.77,Solo_Prominencia,
+pani_marron_ini_b,P10,1516.31,249.3799,56.74,17.36,9616.3665,15.77,Solo_Prominencia,
 pani_marron_ini_b,P11,1586.01,421.2903,95.86,99.19,53578.7643,26.64,Solo_Prominencia,C=C Q 8a (ox pH2/8) (1585)
 pani_marron_ini_b,P12,1626.02,415.9251,94.64,0.0,5934.5995,26.3,Solo_2daDerivada (posible hombro),C-C B 8a (LES/PNS pH2) (1624)
 pani_marron_lejos,P01,519.83,101.8585,23.46,22.88,2369.1738,5.91,Solo_Prominencia,Amine in-plane (pH2/8) (522)

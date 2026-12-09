@@ -1,0 +1,312 @@
+{
+  "_metadata": {
+    "descripcion": "Base de datos de bandas Raman diagnósticas para las 6 formas de la polianilina (LB, LS, EB, ES, PB, PS) y defectos/fenazinas, diferenciando excitación a 532 nm y 633 nm.",
+    "referencias_principales": [
+      "Quillard, S., Louarn, G., Lefrant, S., & MacDiarmid, A. G. (1994). Phys. Rev. B, 50(17), 12496-12508.",
+      "Louarn, G., Lapkowski, M., Quillard, S., Pron, A., Buisson, J. P., & Lefrant, S. (1996). J. Phys. Chem., 100(30), 12532-12539.",
+      "Boyer, M.-I., Quillard, S., Rebourt, E., Louarn, G., Buisson, J. P., Monkman, A., & Lefrant, S. (1998). J. Phys. Chem. B, 102(38), 7382-7392.",
+      "Bernard, M.-C., & Hugot-Le Goff, A. (2006). Electrochim. Acta, 52(2), 595-603.",
+      "Trchová, M., Morávková, Z., Bláha, M., & Stejskal, J. (2014). Electrochim. Acta, 122, 28-38.",
+      "Morávková, Z., Trchová, M., Exnerová, M., & Stejskal, J. (2017). Thin Solid Films / Synth. Met. (tabla1_moravkova2017_bandas_pani.csv).",
+      "Mažeikienė, R., Niaura, G., & Malinauskas, A. (2019). Spectrochim. Acta A / J. Electroanal. Chem. (tabla1_mazeikiene2019_multiwavelength_pani.csv)."
+    ]
+  },
+  "formas": {
+    "LB": {
+      "nombre": "Leucoemeraldina Base",
+      "estado_redox": "Totalmente reducida (y = 1)",
+      "protonacion": "Base (sin protonar, -NH-)",
+      "anillos": "100% Benzenoides (B)",
+      "color": "#7f7f7f",
+      "nota_laser": "Resonancia muy débil a 633 nm; mucho más visible a 532 nm o 458 nm."
+    },
+    "LS": {
+      "nombre": "Leucoemeraldina Sal",
+      "estado_redox": "Totalmente reducida (y = 1)",
+      "protonacion": "Sal (protonada, -NH2+-)",
+      "anillos": "100% Benzenoides (B) protonados",
+      "color": "#17becf",
+      "nota_laser": "Dominada por 1190 y 1624 cm-1 a 532 nm; sin bandas quinoides (1485, 1585)."
+    },
+    "EB": {
+      "nombre": "Emeraldina Base",
+      "estado_redox": "Semioxidada (y = 0.5)",
+      "protonacion": "Base (sin protonar, -NH- y =N-)",
+      "anillos": "Benzenoides (B) + Quinoides (Q)",
+      "color": "#1f77b4",
+      "nota_laser": "Fuerte banda imina C=N (1460-1485) y C=C Q (1585-1595); polarón 1330 ausente o muy débil."
+    },
+    "ES": {
+      "nombre": "Emeraldina Sal",
+      "estado_redox": "Semioxidada (y = 0.5)",
+      "protonacion": "Sal (protonada, red polarónica conductora)",
+      "anillos": "Semiquinoides (SQ) + Benzenoides (B)",
+      "color": "#2ca02c",
+      "nota_laser": "Marcador inequívoco: polarón C~N+• (1320-1345 cm-1) + δ(C-H) SQ (1165-1172) + δ(N-H) (1515)."
+    },
+    "PB": {
+      "nombre": "Pernigranilina Base",
+      "estado_redox": "Totalmente oxidada (y = 0)",
+      "protonacion": "Base (sin protonar, =N-)",
+      "anillos": "Alternancia B-N=Q=N- (dominan modos Q)",
+      "color": "#9467bd",
+      "nota_laser": "Dominada por C=N imina muy intensa (1475-1488 cm-1) y C=C Q (1578-1590); sin polarón 1335."
+    },
+    "PS": {
+      "nombre": "Pernigranilina Sal",
+      "estado_redox": "Totalmente oxidada (y = 0)",
+      "protonacion": "Sal (imina protonada =NH+-, bipolarones ++)",
+      "anillos": "Quinoides protonados / bipolarones (inestable en agua/aire)",
+      "color": "#d62728",
+      "nota_laser": "Inestable: tiende a reducirse a ES o hidrolizarse (defectos BQ/fenazina). C=N+ (~1480-1495), δ(N-H) (~1515), C=C Q (~1580), sin polarón delocalizado fuerte."
+    }
+  },
+  "bandas": [
+    {
+      "id": "amine_def_520",
+      "nombre": "Deformación amina / anillo (16b)",
+      "modo": "δ(C-N-C) / γ(ring) 16b",
+      "rango_cm1": [510.0, 535.0],
+      "centro_532": 522.0,
+      "centro_633": 523.0,
+      "formas": ["ES", "EB", "PB", "PS"],
+      "especificidad": "baja",
+      "nota": "Presente en múltiples estados; leve corrimiento hacia 515 cm-1 en ES/PS ácido."
+    },
+    {
+      "id": "ring_def_585",
+      "nombre": "Deformación de anillo / fenazina (6b)",
+      "modo": "γ(ring) 6b / unidades fenazina",
+      "rango_cm1": [565.0, 608.0],
+      "centro_532": 588.0,
+      "centro_633": 595.0,
+      "formas": ["ES", "PS", "PB"],
+      "especificidad": "media",
+      "nota": "565-603 cm-1 en polarones/pares de polarones (ES) y 575-597 cm-1 en estructuras fenazínicas o BQ/P."
+    },
+    {
+      "id": "ring_def_650",
+      "nombre": "Deformación de anillo oxidado (6b)",
+      "modo": "γ(ring) 6b",
+      "rango_cm1": [640.0, 660.0],
+      "centro_532": 649.0,
+      "centro_633": 651.0,
+      "formas": ["EB", "PB", "PS"],
+      "especificidad": "media",
+      "nota": "Característica de estados oxidados (Mažeikienė 2019)."
+    },
+    {
+      "id": "imine_def_750",
+      "nombre": "Deformación imina C=N-C",
+      "modo": "δ(C=N-C)",
+      "rango_cm1": [742.0, 760.0],
+      "centro_532": 750.0,
+      "centro_633": 752.0,
+      "formas": ["PB", "PS", "EB"],
+      "especificidad": "alta",
+      "nota": "Marcador de enlaces imina en estados altamente oxidados (PB/PS/EB)."
+    },
+    {
+      "id": "q_def_780",
+      "nombre": "Deformación anillo quinoide (Q)",
+      "modo": "δ(Q)",
+      "rango_cm1": [772.0, 793.0],
+      "centro_532": 783.0,
+      "centro_633": 778.0,
+      "formas": ["PB", "PS", "EB"],
+      "especificidad": "alta",
+      "nota": "Deformación del anillo Q; intensa en formas oxidadas."
+    },
+    {
+      "id": "cnc_bend_812",
+      "nombre": "Flexión C-N-C (semiquinoide/amina)",
+      "modo": "δ(C-N-C) / δ(ring) 1",
+      "rango_cm1": [802.0, 822.0],
+      "centro_532": 814.0,
+      "centro_633": 811.0,
+      "formas": ["ES", "EB"],
+      "especificidad": "media",
+      "nota": "Fuerte en ES (812-816 cm-1); también en estados reducidos/intermedios."
+    },
+    {
+      "id": "b_breathing_830",
+      "nombre": "Respiración anillo benzenoide (1)",
+      "modo": "δ(ring B) modo 1",
+      "rango_cm1": [824.0, 845.0],
+      "centro_532": 830.0,
+      "centro_633": 831.0,
+      "formas": ["LB", "LS", "ES"],
+      "especificidad": "media",
+      "nota": "Muy clara en leucoemeraldina (830 cm-1 en LS, 838 cm-1 en LB)."
+    },
+    {
+      "id": "b_def_878",
+      "nombre": "Deformación B protonado (1)",
+      "modo": "δ(ring B) modo 1 (ácido)",
+      "rango_cm1": [868.0, 890.0],
+      "centro_532": 880.0,
+      "centro_633": 873.0,
+      "formas": ["LS", "ES"],
+      "especificidad": "alta",
+      "nota": "Banda característica a pH ácido en formas reducidas/semiquinoides protonadas (LS/ES)."
+    },
+    {
+      "id": "ch_q_sq_1165",
+      "nombre": "Flexión C-H (Q / SQ, modo 9a)",
+      "modo": "δ(C-H) 9a (Q/SQ)",
+      "rango_cm1": [1152.0, 1177.0],
+      "centro_532": 1164.0,
+      "centro_633": 1165.0,
+      "formas": ["ES", "EB", "PB", "PS"],
+      "especificidad": "media",
+      "nota": "PB/EB ~1158-1163 cm-1 (Q); ES ~1165-1172 cm-1 (SQ). Su corrimiento respecto a 1190 distingue Q/SQ de B puro (LB/LS)."
+    },
+    {
+      "id": "ch_b_1190",
+      "nombre": "Flexión C-H benzenoide (LB / LS, modo 9a)",
+      "modo": "δ(C-H) 9a (B)",
+      "rango_cm1": [1180.0, 1200.0],
+      "centro_532": 1190.0,
+      "centro_633": 1188.0,
+      "formas": ["LS", "LB"],
+      "especificidad": "muy_alta",
+      "nota": "Marcador clave de Leucoemeraldina: ~1181-1185 cm-1 en LB y ~1189-1195 cm-1 en LS."
+    },
+    {
+      "id": "cn_amine_1220",
+      "nombre": "Estiramiento C-N amina (B)",
+      "modo": "ν(C-N) amina",
+      "rango_cm1": [1212.0, 1235.0],
+      "centro_532": 1222.0,
+      "centro_633": 1221.0,
+      "formas": ["LB", "EB", "PB"],
+      "especificidad": "media",
+      "nota": "Amina sin protonar (B). Al protonarse se corre hacia 1245-1265 cm-1."
+    },
+    {
+      "id": "cn_prot_1255",
+      "nombre": "Estiramiento C-N+ protonado",
+      "modo": "ν(C-N+) amina/SQ protonada",
+      "rango_cm1": [1242.0, 1275.0],
+      "centro_532": 1255.0,
+      "centro_633": 1256.0,
+      "formas": ["ES", "LS", "PS"],
+      "especificidad": "alta",
+      "nota": "1240-1255 cm-1 en ES/LS; 1260-1273 cm-1 en PS/defectos BQ (Morávková 2017)."
+    },
+    {
+      "id": "polaron_deloc_1335",
+      "nombre": "Estiramiento C~N+• polarón deslocalizado",
+      "modo": "ν(C~N+•) polarón (SQ)",
+      "rango_cm1": [1312.0, 1358.0],
+      "centro_532": 1326.0,
+      "centro_633": 1335.0,
+      "formas": ["ES"],
+      "especificidad": "muy_alta",
+      "nota": "MARCADOR PRINCIPAL DE EMERALDINA SAL (ES). ~1320-1343 cm-1: polarones deslocalizados conductores."
+    },
+    {
+      "id": "polaron_loc_1385",
+      "nombre": "Polarón localizado / par de polarones / fenazina",
+      "modo": "ν(C~N+•) localizado / 2(+•)",
+      "rango_cm1": [1365.0, 1425.0],
+      "centro_532": 1385.0,
+      "centro_633": 1390.0,
+      "formas": ["ES", "PS"],
+      "especificidad": "alta",
+      "nota": "1370-1385 cm-1: polarones localizados (L+•); 1390-1420 cm-1: pares de polarones 2(+•) o unidades tipo fenazina/cross-linking."
+    },
+    {
+      "id": "cn_imine_1475",
+      "nombre": "Estiramiento C=N imina (Q)",
+      "modo": "ν(C=N) quinoide",
+      "rango_cm1": [1450.0, 1495.0],
+      "centro_532": 1480.0,
+      "centro_633": 1478.0,
+      "formas": ["EB", "PB", "PS"],
+      "especificidad": "muy_alta",
+      "nota": "MARCADOR PRINCIPAL DE IMINAS QUINOIDES (EB/PB/PS). EB ~1460-1475 cm-1; PB ~1478-1488 cm-1; PS (C=NH+) ~1480-1495 cm-1. Ausente en LB/LS y muy débil en ES pura."
+    },
+    {
+      "id": "nh_bend_1515",
+      "nombre": "Flexión N-H (semiquinoide/bipolarón protonado)",
+      "modo": "δ(N-H)",
+      "rango_cm1": [1502.0, 1528.0],
+      "centro_532": 1515.0,
+      "centro_633": 1515.0,
+      "formas": ["ES", "PS"],
+      "especificidad": "alta",
+      "nota": "Marcador de protonación en cadenas oxidadas/semioxidadas (ES y PS; Bernard 2006, Morávková 2017)."
+    },
+    {
+      "id": "cc_q_1585",
+      "nombre": "Estiramiento C=C anillo quinoide (8a)",
+      "modo": "ν(C=C) Q (8a)",
+      "rango_cm1": [1570.0, 1602.0],
+      "centro_532": 1585.0,
+      "centro_633": 1585.0,
+      "formas": ["PB", "PS", "EB", "ES"],
+      "especificidad": "alta",
+      "nota": "¡Cuidado! En PANI el estiramiento C=C quinoide (1575-1595) está a MENOR número de onda que el C-C benzenoide (1615-1625). Fuerte en PB/PS/EB y moderado-fuerte en ES."
+    },
+    {
+      "id": "cc_b_lb_eb_1616",
+      "nombre": "Estiramiento C-C anillo benzenoide (LB/EB, 8a)",
+      "modo": "ν(C-C) B (8a, base)",
+      "rango_cm1": [1606.0, 1620.0],
+      "centro_532": 1617.0,
+      "centro_633": 1615.0,
+      "formas": ["LB", "EB"],
+      "especificidad": "alta",
+      "nota": "Benzenoide en formas base (pH neutro/básico: 1610-1618 cm-1 en Mažeikienė 2019)."
+    },
+    {
+      "id": "cc_b_ls_es_1624",
+      "nombre": "Estiramiento C-C anillo benzenoide/SQ protonado (LS/ES/PS, 8a)",
+      "modo": "ν(C-C) B/SQ (8a, sal)",
+      "rango_cm1": [1620.0, 1633.0],
+      "centro_532": 1624.0,
+      "centro_633": 1623.0,
+      "formas": ["LS", "ES", "PS"],
+      "especificidad": "alta",
+      "nota": "Corrimiento hacia arriba (+6 a +10 cm-1) respecto a formas base (1623-1628 cm-1 en LS/ES/PS)."
+    },
+    {
+      "id": "phenazine_1642",
+      "nombre": "Anillos tipo fenazina / sobreoxidación",
+      "modo": "ν(C=C/C=N) fenazina / entrecruzamiento",
+      "rango_cm1": [1635.0, 1655.0],
+      "centro_532": 1642.0,
+      "centro_633": 1642.0,
+      "formas": ["PS"],
+      "especificidad": "alta",
+      "nota": "Aparece en segmentos sobreoxidados, entrecruzados o tipo fenazina (frecuente a 633 nm en muestras oxidadas/tratadas; Trchová 2014)."
+    }
+  ],
+  "reglas_diagnosticas": {
+    "LB": {
+      "marcadores_clave": ["ch_b_1190", "cc_b_lb_eb_1616", "cn_amine_1220", "b_breathing_830"],
+      "ausentes_esperados": ["polaron_deloc_1335", "cn_imine_1475", "cc_q_1585", "nh_bend_1515"]
+    },
+    "LS": {
+      "marcadores_clave": ["ch_b_1190", "cc_b_ls_es_1624", "cn_prot_1255", "b_breathing_830", "b_def_878"],
+      "ausentes_esperados": ["cn_imine_1475", "cc_q_1585"]
+    },
+    "EB": {
+      "marcadores_clave": ["cn_imine_1475", "cc_q_1585", "cc_b_lb_eb_1616", "ch_q_sq_1165", "cn_amine_1220"],
+      "ausentes_esperados": ["polaron_deloc_1335", "nh_bend_1515"]
+    },
+    "ES": {
+      "marcadores_clave": ["polaron_deloc_1335", "ch_q_sq_1165", "nh_bend_1515", "cc_b_ls_es_1624", "cc_q_1585", "cn_prot_1255", "cnc_bend_812"],
+      "ausentes_esperados": []
+    },
+    "PB": {
+      "marcadores_clave": ["cn_imine_1475", "cc_q_1585", "ch_q_sq_1165", "imine_def_750", "q_def_780"],
+      "ausentes_esperados": ["polaron_deloc_1335", "nh_bend_1515", "ch_b_1190"]
+    },
+    "PS": {
+      "marcadores_clave": ["cn_imine_1475", "nh_bend_1515", "cc_q_1585", "cc_b_ls_es_1624", "cn_prot_1255", "imine_def_750", "q_def_780"],
+      "ausentes_esperados": ["ch_b_1190"]
+    }
+  }
+}

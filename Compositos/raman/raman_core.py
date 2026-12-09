@@ -468,7 +468,9 @@ def deconvolucionar(esp: Dict, cfg: Dict, carpeta_salida: Path) -> pd.DataFrame:
             semillas = [(float(r["posicion_cm1"]), float(r["fwhm_cm1"])) for _, r in en_v.iterrows()]
         for sm in cfg.get("semillas_manuales", []):
             if v0 <= sm <= v1 and all(abs(sm - s[0]) > 3.0 for s in semillas):
-                semillas.append((float(sm), 20.0))
+                iloc_sm = float(yw[np.argmin(np.abs(xw - sm))])
+                if iloc_sm >= 2.5 * sigma:
+                    semillas.append((float(sm), 20.0))
         semillas.sort(key=lambda t: t[0])
         if not semillas:
             continue
@@ -884,3 +886,465 @@ def comparar_con_referencias(
     print("\n--- Similitud coseno (1000–1700 cm⁻¹) vs. Referencias de Literatura ---")
     print(df_sim.to_string(index=False))
     return df_sim
+
+
+# ==============================================================================
+# 6. ANÁLISIS FOCALIZADO EN LAS 6 FORMAS DE PANI (LB, LS, EB, ES, PB, PS)
+# ==============================================================================
+def cargar_db_formas(ruta_json: Path) -> Dict:
+    """Carga la base de datos diagnóstica de las 6 formas de PANI (bandas_formas_pani.json)."""
+    with open(ruta_json, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def detectar_laser_nm(espectros: List[Dict], default_nm: int = 532) -> int:
+    """Infiere el láser dominante (532 o 633 nm) desde los metadatos o nombres de archivo."""
+    conteo: Dict[int, int] = {}
+    for esp in espectros:
+        txt = " ".join(
+            [str(esp.get("ruta", ""))] + [str(v) for k, v in esp.get("metadatos", {}).items() if "laser" in k.lower()]
+        )
+        m = re.search(r"(325|442|458|488|514|532|633|647|785|1064)", txt)
+        if m:
+            wl = int(m.group(1))
+            conteo[wl] = conteo.get(wl, 0) + 1
+    if not conteo:
+        return default_nm
+    return max(conteo.items(), key=lambda kv: kv[1])[0]
+
+
+def asignar_formas_a_picos(df_picos: pd.DataFrame, db_formas: Dict, laser_nm: int = 532) -> pd.DataFrame:
+    """Asigna cada pico a su banda diagnóstica y formas de PANI asociadas (LB, LS, EB, ES, PB, PS)."""
+    if df_picos.empty:
+        return df_picos.copy()
+    clave_centro = "centro_633" if abs(laser_nm - 633) < abs(laser_nm - 532) else "centro_532"
+    bandas = db_formas.get("bandas", [])
+
+    ids, nombres, modos, formas_str = [], [], [], []
+    for pos in df_picos["posicion_cm1"].astype(float):
+        candidatas = [b for b in bandas if b["rango_cm1"][0] <= pos <= b["rango_cm1"][1]]
+        if candidatas:
+            mejor = min(candidatas, key=lambda b: abs(b.get(clave_centro, 0.5 * sum(b["rango_cm1"])) - pos))
+            ids.append(mejor["id"])
+            nombres.append(mejor["nombre"])
+            modos.append(mejor["modo"])
+            formas_str.append("/".join(mejor["formas"]))
+        else:
+            ids.append("sin_asignar")
+            nombres.append("")
+            modos.append("")
+            formas_str.append("")
+
+    out = df_picos.copy()
+    out["banda_id"] = ids
+    out["banda_nombre"] = nombres
+    out["modo_vibracional"] = modos
+    out["formas_asociadas"] = formas_str
+    return out
+
+
+def _suma_area_ventana(df_src: pd.DataFrame, lo: float, hi: float, usar_deconv: bool) -> Tuple[float, float, float]:
+    """Suma áreas (y errores en cuadratura) y calcula centro ponderado por área en [lo, hi]."""
+    if df_src.empty:
+        return 0.0, np.nan, np.nan
+    sub = df_src[(df_src["posicion_cm1"] >= lo) & (df_src["posicion_cm1"] <= hi)]
+    if sub.empty:
+        return 0.0, np.nan, np.nan
+    col_a = "area" if usar_deconv else "area_estimada"
+    areas = sub[col_a].to_numpy(dtype=float)
+    pos = sub["posicion_cm1"].to_numpy(dtype=float)
+    a_tot = float(np.sum(np.maximum(areas, 0.0)))
+    pos_w = float(np.sum(pos * np.maximum(areas, 0.0)) / a_tot) if a_tot > 0 else float(np.mean(pos))
+    if usar_deconv and "err_area" in sub.columns:
+        errs = sub["err_area"].to_numpy(dtype=float)
+        err_tot = float(np.sqrt(np.sum(np.where(np.isfinite(errs), errs ** 2, 0.0))))
+    else:
+        err_tot = np.nan
+    return a_tot, err_tot, pos_w
+
+
+def _cociente_con_error(a: float, ea: float, b: float, eb: float) -> Tuple[float, float]:
+    if not (np.isfinite(a) and np.isfinite(b) and b > 0):
+        return np.nan, np.nan
+    r = a / b
+    if np.isfinite(ea) and np.isfinite(eb) and a > 0:
+        er = r * float(np.hypot(ea / a, eb / b))
+    else:
+        er = np.nan
+    return r, er
+
+
+def _clasificar_forma_muestra(m: Dict, laser_nm: int) -> Tuple[str, str, str]:
+    """Clasifica forma dominante y secundarias a partir de áreas y cocientes diagnósticos."""
+    a_pol = m["A_polaron_ES"]
+    a_im = m["A_imina_EB_PB_PS"]
+    a_nh = m["A_NH_ES_PS"]
+    a_q = m["A_Q_1585"]
+    a_b = m["A_B_1620"]
+    a_ch_q = m["A_CH_Q_SQ_1165"]
+    a_ch_l = m["A_CH_B_L_1190"]
+    a_phen = m["A_fenazina_1642"]
+    pos_b = m["pos_8a_B_cm1"]
+    pos_l = m["pos_CH_L_cm1"]
+    f_l = m["f_L_CH"]
+    r_pol_im = m["R_pol_im"]
+    r_q_b = m["R_Q_B"]
+    r_nh_im = m["R_NH_im"]
+
+    a_ref = max(a_ch_q + a_ch_l + a_pol + a_im + a_q + a_b, 1e-9)
+    frac_im = a_im / a_ref
+    frac_pol = a_pol / a_ref
+    frac_q = a_q / a_ref
+    frac_nh = a_nh / a_ref
+    frac_phen = a_phen / a_ref
+
+    presentes: List[str] = []
+    notas: List[str] = []
+
+    # 1) Caso Leucoemeraldina dominante (sin bandas quinoides ni imina)
+    if (np.isfinite(f_l) and f_l >= 0.65) and frac_im < 0.03 and frac_q < 0.08:
+        es_sal = (np.isfinite(pos_b) and pos_b >= 1621.0) or (np.isfinite(pos_l) and pos_l >= 1187.0) or m["A_CN_prot_1255"] > 0
+        dom = "LS (Leucoemeraldina Sal)" if es_sal else "LB (Leucoemeraldina Base)"
+        presentes.append("LS" if es_sal else "LB")
+        if frac_pol > 0.05:
+            presentes.append("ES (traza)")
+        notas.append("Sin C=N (~1480) ni C=C Q (~1585); dominan C-H B (~1190) y C-C B (~1624).")
+        return dom, " + ".join(presentes), " ".join(notas)
+
+    # 2) Formas oxidadas / semioxidadas (ES, EB, PB, PS)
+    tiene_pol = frac_pol >= 0.08
+    tiene_im = frac_im >= 0.03
+    tiene_nh = frac_nh >= 0.03
+
+    if tiene_pol:
+        presentes.append("ES")
+        if tiene_im and np.isfinite(r_pol_im):
+            if r_pol_im >= 2.0:
+                dom = "ES (Emeraldina Sal)"
+                if tiene_nh:
+                    presentes.append("PS/EB (menor)")
+                else:
+                    presentes.append("EB/PB (menor)")
+                notas.append(f"Polarón 1330 domina sobre imina 1480 (R_pol/im={r_pol_im:.2f}).")
+            elif r_pol_im >= 0.6:
+                dom = "Mezcla ES + EB/PB" if not tiene_nh else "Mezcla ES + PS/EB"
+                presentes.append("PS/PB" if (np.isfinite(r_q_b) and r_q_b > 1.5) else "EB")
+                notas.append(f"Coexisten polarón ES (1330) e imina Q (1480) (R_pol/im={r_pol_im:.2f}).")
+            else:
+                dom = "EB/PB dominante + ES" if not tiene_nh else "PS/PB dominante + ES"
+                presentes.insert(0, "PB/PS" if (np.isfinite(r_q_b) and r_q_b > 1.5) else "EB")
+                notas.append(f"Imina 1480 supera al polarón 1330 (R_pol/im={r_pol_im:.2f}).")
+        else:
+            dom = "ES (Emeraldina Sal)"
+            notas.append("Polarón 1330 fuerte con imina 1480 ausente o despreciable.")
+    elif tiene_im or frac_q >= 0.12:
+        if tiene_nh or (np.isfinite(r_nh_im) and r_nh_im >= 0.4) or (np.isfinite(pos_b) and pos_b >= 1621.0 and m["A_CN_prot_1255"] > 0):
+            dom = "PS (Pernigranilina Sal / bipolarón)"
+            presentes.append("PS")
+            notas.append("Imina/Q fuertes + marcadores de protonación (1515/1255/1624) sin polarón 1335.")
+        elif (np.isfinite(r_q_b) and r_q_b >= 1.6) or m["tiene_750_785_Q_imina"]:
+            dom = "PB (Pernigranilina Base)"
+            presentes.append("PB")
+            notas.append("Dominan modos quinoides (1480, 1585) sobre benzenoides sin polarón.")
+        else:
+            dom = "EB (Emeraldina Base)"
+            presentes.append("EB")
+            notas.append("Coexisten anillos B y Q con imina 1475-1485, sin polarón 1335.")
+    else:
+        dom = "Indeterminado / baja señal"
+        notas.append("Revisar SNR o deconvolución.")
+
+    if np.isfinite(f_l) and 0.15 <= f_l < 0.65:
+        presentes.append("LS/LB (parcial)")
+        notas.append(f"Hombro benzenoide ~1190 presente (f_L={f_l:.2f}).")
+    if frac_phen >= 0.08:
+        presentes.append("fenazina/sobreox (~1642)")
+        notas.append("Banda ~1642 cm⁻¹ sugiere segmentos tipo fenazina o sobreoxidación.")
+    if laser_nm == 633:
+        notas.append("Nota 633 nm: resonancia favorece ES/EB/PB/PS; LB/LS puede quedar oculta.")
+
+    return dom, " + ".join(dict.fromkeys(presentes)), " ".join(notas)
+
+
+def _graficar_espectros_formas(
+    espectros: List[Dict],
+    df_resumen: pd.DataFrame,
+    cfg: Dict,
+    carpeta_salida: Path,
+    laser_nm: int,
+) -> None:
+    """Waterfall de espectros con bandas sombreadas por forma de PANI (LB, LS, EB, ES, PB, PS)."""
+    n = len(espectros)
+    if n == 0:
+        return
+    h = max(6.5, 0.72 * n + 2.8)
+    fig, (ax_lo, ax_hi) = plt.subplots(
+        1, 2, figsize=(15.5, h), gridspec_kw={"width_ratios": [1.0, 2.15]}, sharey=True
+    )
+
+    # Franjas diagnósticas clave (color-coded por forma principal)
+    franjas_lo = [
+        (510, 535, "#7f7f7f", "520\namina"),
+        (572, 604, "#2ca02c", "588\nES/fenaz."),
+        (745, 790, "#9467bd", "750–785\nPB/PS (Q)"),
+        (805, 822, "#2ca02c", "814\nES"),
+        (825, 842, "#17becf", "830\nLB/LS"),
+        (870, 888, "#17becf", "880\nLS/ES"),
+    ]
+    franjas_hi = [
+        (1154, 1176, "#1f77b4", "1165\nQ/SQ\n(ES/EB/PB)"),
+        (1182, 1200, "#17becf", "1190\nB\n(LS/LB)"),
+        (1245, 1272, "#2ca02c", "1255\nC-N+\n(ES/LS/PS)"),
+        (1314, 1354, "#2ca02c", "1330\nPolarón\n(ES)"),
+        (1375, 1418, "#ff7f0e", "1390\nPol.loc/\nfenaz."),
+        (1458, 1494, "#9467bd", "1480\nImina C=N\n(EB/PB/PS)"),
+        (1505, 1525, "#d62728", "1515\nδ(N-H)\n(ES/PS)"),
+        (1572, 1600, "#9467bd", "1585\nC=C Q\n(PB/EB/ES)"),
+        (1612, 1632, "#17becf", "1622\nC-C B\n(LS/ES/LB)"),
+        (1636, 1654, "#8c564b", "1642\nFenaz./\nsobreox."),
+    ]
+
+    paso = 1.15
+    y_top = n * paso + 0.15
+    for ax, franjas in [(ax_lo, franjas_lo), (ax_hi, franjas_hi)]:
+        for j, (x0, x1, col, lab) in enumerate(franjas):
+            ax.axvspan(x0, x1, color=col, alpha=0.11, lw=0)
+            y_lab = y_top + (0.72 if (j % 2 == 1) else 0.02)
+            ax.text(0.5 * (x0 + x1), y_lab, lab, ha="center", va="bottom", fontsize=6.6, color=col, fontweight="bold")
+
+    cols = plt.cm.viridis(np.linspace(0.06, 0.88, max(n, 1)))
+    dom_map = dict(zip(df_resumen["muestra"], df_resumen["forma_dominante"]))
+    for i, (esp, col) in enumerate(zip(espectros, cols)):
+        nu, yn = esp["nu"], esp["intensidad_norm"]
+        off = i * paso
+        m_lo = (nu >= 450.0) & (nu <= 950.0)
+        m_hi = (nu >= 1080.0) & (nu <= 1700.0)
+        if np.any(m_lo):
+            ax_lo.plot(nu[m_lo], yn[m_lo] + off, "-", lw=1.35, color=col)
+        if np.any(m_hi):
+            ax_hi.plot(nu[m_hi], yn[m_hi] + off, "-", lw=1.45, color=col)
+            etq = f"  {esp['nombre']}  [{dom_map.get(esp['nombre'], '')}]"
+            ax_hi.text(1706.0, off + 0.35, etq, va="center", fontsize=7.8, color=col, fontweight="bold")
+
+    ax_lo.set(
+        xlim=(450.0, 950.0), ylim=(-0.15, y_top + 1.65),
+        xlabel=r"Desplazamiento Raman ($\mathrm{cm}^{-1}$)",
+        ylabel="Intensidad normalizada (apilada)",
+        title=f"Región baja (450–950 cm⁻¹) — {laser_nm} nm",
+    )
+    ax_hi.set(
+        xlim=(1080.0, 1960.0),
+        xlabel=r"Desplazamiento Raman ($\mathrm{cm}^{-1}$)",
+        title=f"Región diagnóstica de formas PANI (1080–1700 cm⁻¹) — {laser_nm} nm",
+    )
+    ax_lo.set_yticks([])
+    ax_lo.grid(True, axis="x", alpha=0.2)
+    ax_hi.grid(True, axis="x", alpha=0.2)
+    plt.tight_layout()
+    fig.savefig(carpeta_salida / "formas_espectros_marcados.png", dpi=cfg["dpi_figuras"], bbox_inches="tight")
+    plt.close(fig)
+
+
+def _graficar_evolucion_formas(df_resumen: pd.DataFrame, cfg: Dict, carpeta_salida: Path, laser_nm: int) -> None:
+    """Dashboard 2x2 con cocientes diagnósticos (± error) y composición relativa de marcadores."""
+    n = len(df_resumen)
+    if n == 0:
+        return
+    xi = np.arange(n)
+    noms = df_resumen["muestra"].tolist()
+
+    fig, axes = plt.subplots(2, 2, figsize=(max(12.5, 0.55 * n + 8.0), 9.2))
+    ax1, ax2, ax3, ax4 = axes.ravel()
+
+    # 1) R_pol_im (ES vs EB/PB) y R_NH_im (ES/PS vs EB/PB)
+    v1 = df_resumen["R_pol_im"].to_numpy(dtype=float)
+    e1 = np.nan_to_num(df_resumen["err_R_pol_im"].to_numpy(dtype=float))
+    e1 = np.where((np.isfinite(v1)) & (e1 <= 2.0 * np.maximum(v1, 1.0)), e1, 0.0)
+    v2 = df_resumen["R_NH_im"].to_numpy(dtype=float)
+    e2 = np.nan_to_num(df_resumen["err_R_NH_im"].to_numpy(dtype=float))
+    e2 = np.where((np.isfinite(v2)) & (e2 <= 2.0 * np.maximum(v2, 1.0)), e2, 0.0)
+    w = 0.38
+    ax1.bar(xi - w / 2, np.nan_to_num(v1), width=w, yerr=e1, capsize=3, color="#2ca02c", alpha=0.85, label=r"$A_{\mathrm{pol}(1330)} / A_{\mathrm{im}(1480)}$ (ES vs EB/PB)")
+    ax1.bar(xi + w / 2, np.nan_to_num(v2), width=w, yerr=e2, capsize=3, color="#d62728", alpha=0.80, label=r"$A_{\mathrm{NH}(1515)} / A_{\mathrm{im}(1480)}$ (Sal vs Base)")
+    ax1.axhline(1.0, color="gray", ls="--", lw=0.8)
+    ax1.set_xticks(xi); ax1.set_xticklabels(noms, rotation=38, ha="right", fontsize=7.5)
+    ax1.set(ylabel="Cociente de áreas", title="1. Protonación / Polarones (ES y PS vs. EB y PB)")
+    ax1.legend(fontsize=7.8); ax1.grid(True, axis="y", alpha=0.3)
+
+    # 2) R_Q_B (Quinoide vs Benzenoide)
+    vq = df_resumen["R_Q_B"].to_numpy(dtype=float)
+    eq = np.nan_to_num(df_resumen["err_R_Q_B"].to_numpy(dtype=float))
+    eq = np.where((np.isfinite(vq)) & (eq <= 2.0 * np.maximum(vq, 1.0)), eq, 0.0)
+    ax2.bar(xi, np.nan_to_num(vq), width=0.58, yerr=eq, capsize=3, color="#9467bd", alpha=0.85, label=r"$A_{Q(1585)} / A_{B(1622)}$")
+    ax2.axhline(1.0, color="gray", ls="--", lw=0.8)
+    ax2.set_xticks(xi); ax2.set_xticklabels(noms, rotation=38, ha="right", fontsize=7.5)
+    ax2.set(ylabel=r"Cociente $A_Q / A_B$", title="2. Oxidación Quinoide (PB/PS/EB vs. LB/LS)")
+    ax2.legend(fontsize=8); ax2.grid(True, axis="y", alpha=0.3)
+
+    # 3) Fracción Leucoemeraldina f_L_CH + corrimiento del pico 8a benzenoide (1616 base vs 1624 sal)
+    fl = df_resumen["f_L_CH"].to_numpy(dtype=float)
+    ax3.bar(xi, np.nan_to_num(fl), width=0.55, color="#17becf", alpha=0.8, label=r"$f_L = A_{1190} / (A_{1165} + A_{1190})$")
+    ax3.set_ylim(0.0, 1.12)
+    ax3.set_xticks(xi); ax3.set_xticklabels(noms, rotation=38, ha="right", fontsize=7.5)
+    ax3.set(ylabel="Fracción benzenoide (1190 cm⁻¹)", title="3. Marcador Leucoemeraldina (f_L) y corrimiento 8a (Base vs Sal)")
+    ax3.grid(True, axis="y", alpha=0.3)
+    ax3b = ax3.twinx()
+    pb = df_resumen["pos_8a_B_cm1"].to_numpy(dtype=float)
+    ax3b.plot(xi, pb, "o-", color="#333333", lw=1.4, ms=4.5, label=r"Posición 8a B ($\mathrm{cm}^{-1}$)")
+    ax3b.axhline(1620.0, color="#d62728", ls=":", lw=0.9, label="Umbral Base (~1616) / Sal (~1624)")
+    ax3b.set_ylabel(r"Posición pico 8a B ($\mathrm{cm}^{-1}$)", color="#333333")
+    h1, l1 = ax3.get_legend_handles_labels()
+    h2, l2 = ax3b.get_legend_handles_labels()
+    ax3.legend(h1 + h2, l1 + l2, fontsize=7.2, loc="upper left")
+
+    # 4) Composición relativa apilada de las 7 bandas marcadoras clave
+    cols_comp = [
+        ("A_CH_B_L_1190", "#17becf", "1190 C-H B (LS/LB)"),
+        ("A_polaron_ES", "#2ca02c", "1330 Polarón (ES)"),
+        ("A_pol_loc_1385", "#ff7f0e", "1390 Pol.loc/fenaz."),
+        ("A_imina_EB_PB_PS", "#9467bd", "1480 Imina C=N (EB/PB/PS)"),
+        ("A_NH_ES_PS", "#d62728", "1515 δ(N-H) (ES/PS)"),
+        ("A_Q_1585", "#1f77b4", "1585 C=C Q (PB/EB/ES)"),
+        ("A_B_1620", "#7f7f7f", "1622 C-C B (LS/ES/LB)"),
+        ("A_fenazina_1642", "#8c564b", "1642 Fenazina/sobreox."),
+    ]
+    mat = np.column_stack([np.nan_to_num(df_resumen[c].to_numpy(dtype=float)) for c, _, _ in cols_comp])
+    tot = np.maximum(mat.sum(axis=1, keepdims=True), 1e-9)
+    frac = 100.0 * mat / tot
+    bottom = np.zeros(n)
+    for j, (_, col, lab) in enumerate(cols_comp):
+        if np.any(frac[:, j] > 0.5):
+            ax4.bar(xi, frac[:, j], bottom=bottom, width=0.68, color=col, alpha=0.88, label=lab)
+            bottom += frac[:, j]
+    ax4.set_xticks(xi); ax4.set_xticklabels(noms, rotation=38, ha="right", fontsize=7.5)
+    ax4.set(ylabel="% del área de marcadores", ylim=(0, 105), title=f"4. Peso relativo de bandas marcadoras ({laser_nm} nm)")
+    ax4.legend(fontsize=7.0, ncol=2, loc="upper right"); ax4.grid(True, axis="y", alpha=0.3)
+
+    plt.suptitle(f"Evolución de Formas de Polianilina (LB, LS, EB, ES, PB, PS) — Láser {laser_nm} nm", fontsize=12, fontweight="bold")
+    plt.tight_layout()
+    fig.savefig(carpeta_salida / "formas_evolucion_indices.png", dpi=cfg["dpi_figuras"], bbox_inches="tight")
+    plt.close(fig)
+
+
+def analizar_formas_pani(
+    espectros: List[Dict],
+    db_formas: Dict,
+    cfg: Dict,
+    carpeta_salida: Path,
+    laser_nm: Optional[int] = None,
+) -> pd.DataFrame:
+    """
+    Extrae las áreas deconvolucionadas (y sus errores) de las bandas diagnósticas de
+    LB, LS, EB, ES, PB y PS, calcula cocientes con propagación de errores, clasifica
+    cada muestra y genera tablas + figuras focalizadas en formas.
+    """
+    wl = laser_nm or detectar_laser_nm(espectros, default_nm=532)
+    filas_resumen = []
+    picos_asignados = []
+
+    for esp in espectros:
+        df_dec = esp.get("deconvolucion", pd.DataFrame())
+        df_inv = esp.get("inventario", pd.DataFrame())
+        usar_dec = not df_dec.empty
+        df_hi = df_dec if usar_dec else df_inv
+
+        # Guardar tabla completa de picos asignados a formas (deconvolución en 1100-1700 + inventario < 1100)
+        partes = []
+        if not df_inv.empty:
+            inv_lo = df_inv[df_inv["posicion_cm1"] < 1100.0].copy()
+            if not inv_lo.empty:
+                inv_lo.insert(0, "muestra", esp["nombre"])
+                inv_lo["origen"] = "deteccion_baja_freq"
+                partes.append(asignar_formas_a_picos(inv_lo, db_formas, laser_nm=wl))
+        if usar_dec:
+            dec_asig = asignar_formas_a_picos(df_dec, db_formas, laser_nm=wl)
+            dec_asig["origen"] = "deconvolucion_1100_1700"
+            partes.append(dec_asig)
+        elif not df_inv.empty:
+            inv_hi = df_inv[df_inv["posicion_cm1"] >= 1100.0].copy()
+            if not inv_hi.empty:
+                inv_hi.insert(0, "muestra", esp["nombre"])
+                inv_hi["origen"] = "deteccion_1100_1700"
+                partes.append(asignar_formas_a_picos(inv_hi, db_formas, laser_nm=wl))
+        if partes:
+            picos_asignados.append(pd.concat(partes, ignore_index=True))
+
+        # Extraer áreas en cada ventana diagnóstica de formas PANI
+        a_ch_q, e_ch_q, p_ch_q = _suma_area_ventana(df_hi, 1150.0, 1178.0, usar_dec)
+        a_ch_l, e_ch_l, p_ch_l = _suma_area_ventana(df_hi, 1180.0, 1202.0, usar_dec)
+        a_cn_am, e_cn_am, _ = _suma_area_ventana(df_hi, 1210.0, 1236.0, usar_dec)
+        a_cn_pr, e_cn_pr, _ = _suma_area_ventana(df_hi, 1240.0, 1276.0, usar_dec)
+        a_pol, e_pol, p_pol = _suma_area_ventana(df_hi, 1310.0, 1360.0, usar_dec)
+        a_ploc, e_ploc, _ = _suma_area_ventana(df_hi, 1365.0, 1425.0, usar_dec)
+        a_im, e_im, p_im = _suma_area_ventana(df_hi, 1450.0, 1496.0, usar_dec)
+        a_nh, e_nh, _ = _suma_area_ventana(df_hi, 1500.0, 1530.0, usar_dec)
+        a_q, e_q, p_q = _suma_area_ventana(df_hi, 1570.0, 1604.0, usar_dec)
+        a_b, e_b, p_b = _suma_area_ventana(df_hi, 1606.0, 1633.0, usar_dec)
+        a_phen, e_phen, _ = _suma_area_ventana(df_hi, 1635.0, 1658.0, usar_dec)
+
+        # Marcadores de baja frecuencia (desde inventario)
+        inv_pos = df_inv["posicion_cm1"].to_numpy(dtype=float) if not df_inv.empty else np.array([])
+        tiene_750_785 = bool(np.any((inv_pos >= 742.0) & (inv_pos <= 792.0)))
+        tiene_814 = bool(np.any((inv_pos >= 804.0) & (inv_pos <= 823.0)))
+        tiene_830_880 = bool(np.any(((inv_pos >= 825.0) & (inv_pos <= 845.0)) | ((inv_pos >= 868.0) & (inv_pos <= 890.0))))
+
+        # Cocientes diagnósticos con propagación de errores
+        r_pol_im, er_pol_im = _cociente_con_error(a_pol, e_pol, a_im, e_im)
+        r_q_b, er_q_b = _cociente_con_error(a_q, e_q, a_b, e_b)
+        r_nh_im, er_nh_im = _cociente_con_error(a_nh, e_nh, a_im, e_im)
+        f_l_ch = a_ch_l / (a_ch_q + a_ch_l) if (a_ch_q + a_ch_l) > 0 else np.nan
+
+        chi2r = float(df_dec["chi2_red"].iloc[0]) if (usar_dec and "chi2_red" in df_dec.columns) else np.nan
+
+        fila = {
+            "muestra": esp["nombre"],
+            "laser_nm": wl,
+            "chi2_red": round(chi2r, 3) if np.isfinite(chi2r) else np.nan,
+            "pos_CH_Q_cm1": round(p_ch_q, 1) if np.isfinite(p_ch_q) else np.nan,
+            "pos_CH_L_cm1": round(p_ch_l, 1) if np.isfinite(p_ch_l) else np.nan,
+            "pos_polaron_cm1": round(p_pol, 1) if np.isfinite(p_pol) else np.nan,
+            "pos_imina_cm1": round(p_im, 1) if np.isfinite(p_im) else np.nan,
+            "pos_8a_Q_cm1": round(p_q, 1) if np.isfinite(p_q) else np.nan,
+            "pos_8a_B_cm1": round(p_b, 1) if np.isfinite(p_b) else np.nan,
+            "A_CH_Q_SQ_1165": round(a_ch_q, 2),
+            "A_CH_B_L_1190": round(a_ch_l, 2),
+            "A_CN_amina_1220": round(a_cn_am, 2),
+            "A_CN_prot_1255": round(a_cn_pr, 2),
+            "A_polaron_ES": round(a_pol, 2),
+            "A_pol_loc_1385": round(a_ploc, 2),
+            "A_imina_EB_PB_PS": round(a_im, 2),
+            "A_NH_ES_PS": round(a_nh, 2),
+            "A_Q_1585": round(a_q, 2),
+            "A_B_1620": round(a_b, 2),
+            "A_fenazina_1642": round(a_phen, 2),
+            "R_pol_im": round(r_pol_im, 3) if np.isfinite(r_pol_im) else np.nan,
+            "err_R_pol_im": round(er_pol_im, 3) if np.isfinite(er_pol_im) else np.nan,
+            "R_Q_B": round(r_q_b, 3) if np.isfinite(r_q_b) else np.nan,
+            "err_R_Q_B": round(er_q_b, 3) if np.isfinite(er_q_b) else np.nan,
+            "R_NH_im": round(r_nh_im, 3) if np.isfinite(r_nh_im) else np.nan,
+            "err_R_NH_im": round(er_nh_im, 3) if np.isfinite(er_nh_im) else np.nan,
+            "f_L_CH": round(f_l_ch, 3) if np.isfinite(f_l_ch) else np.nan,
+            "tiene_750_785_Q_imina": tiene_750_785,
+            "tiene_814_ES": tiene_814,
+            "tiene_830_880_B_L": tiene_830_880,
+        }
+        dom, pres, nota = _clasificar_forma_muestra(fila, wl)
+        fila["forma_dominante"] = dom
+        fila["formas_presentes"] = pres
+        fila["notas_diagnostico"] = nota
+        filas_resumen.append(fila)
+
+    df_res = pd.DataFrame(filas_resumen)
+    df_res.to_csv(carpeta_salida / "formas_resumen.csv", index=False)
+    if picos_asignados:
+        pd.concat(picos_asignados, ignore_index=True).to_csv(
+            carpeta_salida / "formas_picos_asignados.csv", index=False
+        )
+
+    _graficar_espectros_formas(espectros, df_res, cfg, carpeta_salida, wl)
+    _graficar_evolucion_formas(df_res, cfg, carpeta_salida, wl)
+
+    cols_print = ["muestra", "chi2_red", "R_pol_im", "R_Q_B", "f_L_CH", "pos_8a_B_cm1", "forma_dominante"]
+    print(f"\n--- Resumen de Formas PANI (LB, LS, EB, ES, PB, PS) — Láser {wl} nm ---")
+    print(df_res[cols_print].to_string(index=False))
+    return df_res
