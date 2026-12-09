@@ -1,0 +1,8 @@
+id_pico,posicion_cm1,intensidad,intensidad_rel,fwhm_cm1,area_estimada,snr,metodo_deteccion,asignacion_tentativa
+P01,814.39,16.2987,36.13,25.4,430.5223,25.73,Ambos,PANI — deformación anillo benzenoide (814.0)
+P02,1166.39,34.4668,76.4,23.41,874.7884,54.42,Ambos,PANI — flexión C-H (benzenoide) (1165.0)
+P03,1336.39,26.6757,59.13,53.49,1268.1478,42.12,Ambos,PANI — estiramiento C-N+• (polarón / semiquinoide) (1335.0)
+P04,1367.39,17.2406,38.21,10.04,420.2396,27.22,Ambos,
+P05,1487.39,23.2677,51.57,26.31,667.0074,36.74,Ambos,PANI — estiramiento C=N (quinoide) (1485.0)
+P06,1596.39,45.1156,100.0,45.81,1867.9682,71.23,Ambos,PANI — estiramiento C-C (benzenoide) (1595.0)
+P07,1621.39,32.1164,71.19,8.2,654.6995,50.71,Ambos,PANI — estiramiento C=C (quinoide) (1620.0)

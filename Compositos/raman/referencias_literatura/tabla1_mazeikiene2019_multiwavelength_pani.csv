@@ -1,0 +1,58 @@
+pH,redox,laser_785nm,laser_633nm,laser_532nm,laser_442nm,laser_325nm,asignacion_tentativa
+2.0,Reducida,1625(m),1625(w),1625(vs),1623(vs),1624(s),C-C stretching in B (8a)
+8.0,Reducida,1610(vs),1614(s),1618(s),1618(s),1623(s),C-C stretching in B (8a)
+2.0,Oxidada,1620(w),1623(m),1623(m),1620(s),1623(vs),C-C stretching in B (8a)
+8.0,Oxidada,-,1615(sh),1616(m),1619(s),1621(vs),C-C stretching in B (8a)
+2.0,Reducida,1589(s),1589(m),-,-,-,C=C stretching in Q (8a)
+8.0,Reducida,1591(sh),1594(m),1593(m),-,-,C=C stretching in Q (8a)
+2.0,Oxidada,1583(s),1585(s),1583(s),1584(m),-,C=C stretching in Q (8a)
+8.0,Oxidada,1599(s),1593(s),1588(s),1585(m),-,C=C stretching in Q (8a)
+2.0,Oxidada,1554(w),1555(w),1553(m),1551(m),1555(w),Banda menor oxidada
+8.0,Oxidada,-,1554(w),1545(w),-,-,Banda menor oxidada
+2.0,Reducida,1521(m),1522(m),1514(w),-,-,δ(N-H) / banda reducida pH 2
+2.0,Reducida,1486(m),1488(m),1487(w),-,-,C=N stretching in emeraldine base (imine sites)
+8.0,Reducida,1443(s),1460(vs),1444(s),-,-,C=N stretching in emeraldine base (imine sites)
+2.0,Oxidada,1460(vs),1471(vs),1453(vs),1465(vs),1485(vs),C=N stretching in emeraldine base (imine sites)
+8.0,Oxidada,1454(vs),1464(vs),1461(vs),1466(m),1510(s),C=N stretching in emeraldine base (imine sites)
+8.0,Reducida,1418(s),-,-,-,-,C=N stretching (componente baja frecuencia)
+2.0,Oxidada,1414(s),1421(w),1415(w),1416(w),1420(w),C=N / par de polarones
+8.0,Oxidada,1423(sh),1428(sh),1427(w),1423(sh),-,C=N / par de polarones
+2.0,Oxidada,1380(w),1385(w),1382(w),-,-,C~N+ stretching in polaronic form (polarons)
+2.0,Reducida,1340(vs),1341(vs),1343(m),1339(vw),-,C~N+ stretching in polaronic form (polarons)
+8.0,Reducida,1334(m),1331(m),1330(m),-,-,C~N+ stretching in polaronic form (polarons)
+2.0,Oxidada,1329(m),1325(w),1324(m),1323(w),1329(w),C~N+ stretching in polaronic form (polarons)
+8.0,Oxidada,1318(w),1321(w),1321(m),1322(w),-,C~N+ stretching in polaronic form (polarons)
+2.0,Reducida,1316(s),1316(s),1320(m),-,-,C~N+ stretching in polaronic form (polarons)
+2.0,Reducida,1252(s),1253(m),1255(w),1254(w),-,C-N+ stretching (protonated amine network)
+8.0,Reducida,1225(m),1222(m),1221(m),-,-,C-N stretching in emeraldine (amine sites)
+2.0,Oxidada,1223(s),1221(s),1223(s),1223(s),1224(m),C-N stretching in emeraldine (amine sites)
+8.0,Oxidada,1221(s),1220(m),1220(m),1217(m),1224(w),C-N stretching in emeraldine (amine sites)
+2.0,Reducida,1189(sh),-,1190(s),1189(s),1188(s),C-H bending in leucoemeraldine (9a)
+8.0,Reducida,-,-,-,1181(m),1182(m),C-H bending in leucoemeraldine (9a)
+2.0,Reducida,1168(vs),1170(s),-,-,-,C-H bending in emeraldine (9a)
+8.0,Reducida,1160(vs),1162(s),1161(s),-,-,C-H bending in emeraldine (9a)
+2.0,Oxidada,1161(vs),1162(vs),1161(vs),1160(s),1167(s),C-H bending in emeraldine (9a)
+8.0,Oxidada,1162(vs),1164(vs),1162(s),1164(s),1176(m),C-H bending in emeraldine (9a)
+2.0,Reducida,872(m),873(s),884(m),884(m),883(m),B deformation (1)
+2.0,Oxidada,858(m),851(w),847(m),-,879(m),B deformation (1)
+8.0,Oxidada,845(m),842(w),841(w),-,-,B deformation (1)
+2.0,Reducida,829(sh),831(m),830(s),832(s),830(m),B deformation (1)
+8.0,Reducida,838(w),839(w),-,-,-,B deformation (1)
+2.0,Reducida,-,812(m),808(w),-,-,C-N-C bending
+8.0,Reducida,809(w),808(vw),808(w),-,-,C-N-C bending
+2.0,Oxidada,800(s),811(m),-,-,-,C-N-C bending
+2.0,Oxidada,779(s),777(s),789(m),-,-,Q deformation
+8.0,Reducida,782(w),780(w),778(w),-,-,Q deformation
+8.0,Oxidada,783(m),779(m),778(m),785(m),790(w),Q deformation
+2.0,Oxidada,753(m),754(m),751(w),-,-,Imine deformation (C-N-C bending)
+8.0,Reducida,744(w),747(w),746(vw),-,-,Imine deformation (C-N-C bending)
+8.0,Oxidada,747(m),749(m),748(w),-,-,Imine deformation (C-N-C bending)
+2.0,Reducida,709(w),-,707(w),-,-,Deformación menor
+2.0,Oxidada,-,-,654(w),654(w),-,Ring deformation (6b)
+8.0,Oxidada,646(w),651(w),644(w),-,-,Ring deformation (6b)
+2.0,Reducida,590(m),590(m),589(vw),-,-,Ring deformation (6b)
+8.0,Reducida,572(w),582(w),579(w),-,-,Ring deformation (6b)
+2.0,Reducida,515(m),515(m),514(w),-,-,Amine in-plane deformation
+8.0,Reducida,526(m),530(w),525(w),-,-,Amine in-plane deformation
+2.0,Oxidada,520(m),523(m),522(m),531(m),530(w),Amine in-plane deformation
+8.0,Oxidada,523(m),528(m),526(m),533(m),-,Amine in-plane deformation

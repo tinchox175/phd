@@ -1,0 +1,80 @@
+especie,ring,polaron_tipo,laser_nm,posicion_cm1,atribucion,wilson,referencias
+H2SO4,,,785/633,1140,H2SO4 electrolito,,
+H2SO4,,,785/633,1000,H2SO4 electrolito,,
+H2SO4,,,785/633,560,H2SO4 electrolito,,
+H2SO4,,,785/633,430,H2SO4 electrolito,,
+L (Leucoemeraldina),B,,785,1610,ν(C-C),8a,"19,28,30,29,18,21,27,20"
+L (Leucoemeraldina),B,,633,1600,ν(C-C),8a,"19,28,30,29,18,21,27,20"
+L (Leucoemeraldina),B,,785,1220,ν(C-N),,"19-21,18,32,27-29"
+L (Leucoemeraldina),B,,633,1240,ν(C-N),,"19-21,18,32,27-29"
+L (Leucoemeraldina),B,,785/633,1172,δ(C-H),9a,"27,19,20,28,29,21,18"
+L (Leucoemeraldina),B,,785/633,978,δ(ring) + δ(C-H),1+12,28
+L (Leucoemeraldina),B,,785/633,830,δ(ring) (breathing mode),1,"27,20,28,21,18,33"
+L (Leucoemeraldina),B,,785,622,γ(ring),6b,"20,28,29,21,34"
+L (Leucoemeraldina),B,,633,633,γ(ring),6b,"20,28,29,21,34"
+E (Emeraldina),SQ,D+• (polarón deslocalizado),785,1610,ν(C-C),8a,"19,28,30,29,18,21,27,20"
+E (Emeraldina),SQ,D+• (polarón deslocalizado),633,1600,ν(C-C),8a,"19,28,30,29,18,21,27,20"
+E (Emeraldina),SQ,D+• (polarón deslocalizado),785/633,1340,ν(C~N),,"19,18,22,30,29,27"
+E (Emeraldina),SQ,D+• (polarón deslocalizado),785/633,1240,ν(C-N),,"19-21,18,32,27-29"
+E (Emeraldina),SQ,D+• (polarón deslocalizado),785/633,1172,δ(C-H),9a,"27,19,20,28,29,21,18"
+E (Emeraldina),SQ,D+• (polarón deslocalizado),785/633,978,δ(ring) + δ(C-H),1+12,28
+E (Emeraldina),SQ,D+• (polarón deslocalizado),785/633,830,δ(ring) (breathing mode),1,"27,20,28,21,18,33"
+E (Emeraldina),SQ,D+• (polarón deslocalizado),785,622,γ(ring),6b,"20,28,29,21,34"
+E (Emeraldina),SQ,D+• (polarón deslocalizado),633,603,γ(ring),6b,"20,28,29,21,34"
+E (Emeraldina),SQ,L+• (polarón localizado),785,1610,ν(C-C),8a,"19,28,30,29,18,21,27,20"
+E (Emeraldina),SQ,L+• (polarón localizado),633,1600,ν(C-C),8a,"19,28,30,29,18,21,27,20"
+E (Emeraldina),SQ,L+• (polarón localizado),785,1380,ν(C~N),,"19,18,22,30,29,27"
+E (Emeraldina),SQ,L+• (polarón localizado),633,1370,ν(C~N),,"19,18,22,30,29,27"
+E (Emeraldina),SQ,L+• (polarón localizado),785/633,1240,ν(C-N),,"19-21,18,32,27-29"
+E (Emeraldina),SQ,L+• (polarón localizado),785/633,1172,δ(C-H),9a,"27,19,20,28,29,21,18"
+E (Emeraldina),SQ,L+• (polarón localizado),785/633,978,δ(ring) + δ(C-H),1+12,28
+E (Emeraldina),SQ,L+• (polarón localizado),785/633,830,δ(ring) (breathing mode),1,"27,20,28,21,18,33"
+E (Emeraldina),SQ,L+• (polarón localizado),785,645,γ(ring),6b,"20,28,29,21,34"
+E (Emeraldina),SQ,L+• (polarón localizado),633,603,γ(ring),6b,"20,28,29,21,34"
+E (Emeraldina),SQ,2(+•) (par de polarones),785,1610,ν(C-C),8a,"19,28,30,29,18,21,27,20"
+E (Emeraldina),SQ,2(+•) (par de polarones),633,1600,ν(C-C),8a,"19,28,30,29,18,21,27,20"
+E (Emeraldina),SQ,2(+•) (par de polarones),785,1516,δ(N-H),,"21,18-20"
+E (Emeraldina),SQ,2(+•) (par de polarones),633,1505,δ(N-H),,"21,18-20"
+E (Emeraldina),SQ,2(+•) (par de polarones),785,1420,ν(C~N),,"19,18,22,30,29,27"
+E (Emeraldina),SQ,2(+•) (par de polarones),633,1390,ν(C~N),,"19,18,22,30,29,27"
+E (Emeraldina),SQ,2(+•) (par de polarones),785/633,1240,ν(C-N),,"19-21,18,32,27-29"
+E (Emeraldina),SQ,2(+•) (par de polarones),785/633,1172,δ(C-H),9a,"27,19,20,28,29,21,18"
+E (Emeraldina),SQ,2(+•) (par de polarones),785,733,δ(C=N-C) (tentativo),,"28,18"
+E (Emeraldina),SQ,2(+•) (par de polarones),785,563,γ(ring),6b,"20,28,29,21,34"
+E (Emeraldina),SQ,2(+•) (par de polarones),633,565,γ(ring),6b,"20,28,29,21,34"
+BQ (Benzoquinona defectos),Q,,785,"1587, 1630",ν(C-C),8a,"19,28,30,29,18,21,27,20"
+BQ (Benzoquinona defectos),Q,,633,"1575, 1622",ν(C-C),8a,"19,28,30,29,18,21,27,20"
+BQ (Benzoquinona defectos),Q,,785,1516,δ(N-H),,"21,18-20"
+BQ (Benzoquinona defectos),Q,,633,1505,δ(N-H),,"21,18-20"
+BQ (Benzoquinona defectos),Q,,785,1483,ν(C=N) + ν(C-C),19a,"20,28,31,30"
+BQ (Benzoquinona defectos),Q,,633,"1485, 1460",ν(C=N) + ν(C-C),19a,"20,28,31,30"
+BQ (Benzoquinona defectos),Q,,785,1273,ν(C-N),,"19-21,18,32,27-29"
+BQ (Benzoquinona defectos),Q,,633,1260,ν(C-N),,"19-21,18,32,27-29"
+BQ (Benzoquinona defectos),Q,,785,1188,δ(C-H),9a,"27,19,20,28,29,21,18"
+BQ (Benzoquinona defectos),Q,,633,1172,δ(C-H),9a,"27,19,20,28,29,21,18"
+BQ (Benzoquinona defectos),Q,,785,"830, 875",δ(ring) (breathing mode),1,"27,20,28,21,18,33"
+BQ (Benzoquinona defectos),Q,,633,"845, 800",δ(ring) (breathing mode),1,"27,20,28,21,18,33"
+BQ (Benzoquinona defectos),Q,,785,733,δ(C=N-C),,"28,18"
+BQ (Benzoquinona defectos),Q,,785/633,597,γ(ring),6b,"20,28,29,21,34"
+BQ (Benzoquinona defectos),Q,,785,527,γ(ring),16b,34
+BQ (Benzoquinona defectos),Q,,633,515,γ(ring),16b,34
+BQ (Benzoquinona defectos),Q,,785,444,γ(ring) (en solución),16a,34
+BQ (Benzoquinona defectos),Q,,633,445,γ(ring) (en solución),16a,34
+P (Pernigranilina),Q,++ (bipolarón),785,"1587, 1630",ν(C-C),8a,"19,28,30,29,18,21,27,20"
+P (Pernigranilina),Q,++ (bipolarón),633,"1575, 1622",ν(C-C),8a,"19,28,30,29,18,21,27,20"
+P (Pernigranilina),Q,++ (bipolarón),785,1520,δ(N-H),,"21,18-20"
+P (Pernigranilina),Q,++ (bipolarón),633,1505,δ(N-H),,"21,18-20"
+P (Pernigranilina),Q,++ (bipolarón),785,1483,ν(C=N) + ν(C-C),19a,"20,28,31,30"
+P (Pernigranilina),Q,++ (bipolarón),633,"1485, 1460",ν(C=N) + ν(C-C),19a,"20,28,31,30"
+P (Pernigranilina),Q,++ (bipolarón),785,1273,ν(C-N),,"19-21,18,32,27-29"
+P (Pernigranilina),Q,++ (bipolarón),633,1260,ν(C-N),,"19-21,18,32,27-29"
+P (Pernigranilina),Q,++ (bipolarón),785,1188,δ(C-H),9a,"27,19,20,28,29,21,18"
+P (Pernigranilina),Q,++ (bipolarón),633,1172,δ(C-H),9a,"27,19,20,28,29,21,18"
+P (Pernigranilina),Q,++ (bipolarón),785,"830, 875",δ(ring) (breathing mode),1,"27,20,28,21,18,33"
+P (Pernigranilina),Q,++ (bipolarón),633,800,δ(ring) (breathing mode),1,"27,20,28,21,18,33"
+P (Pernigranilina),Q,++ (bipolarón),785,757,δ(C=N-C),,"28,18"
+P (Pernigranilina),Q,++ (bipolarón),785/633,597,γ(ring),6b,"20,28,29,21,34"
+P (Pernigranilina),Q,++ (bipolarón),785,527,γ(ring),16b,34
+P (Pernigranilina),Q,++ (bipolarón),633,515,γ(ring),16b,34
+P (Pernigranilina),Q,++ (bipolarón),785,444,γ(ring) (en solución),16a,34
+P (Pernigranilina),Q,++ (bipolarón),633,445,γ(ring) (en solución),16a,34

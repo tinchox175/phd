@@ -1,0 +1,4 @@
+archivo,muestra,Laser,Acq. time (s),Accumulations,Filter,Grating,Objective,Date,snr_global,razon_fluorescencia,puntos_rayo_cosmico,saturacion_detectada
+muestra_ref_horiba.txt,muestra_ref_horiba,532 nm,10,3,10%,1800 gr/mm,50x (10 µm),2026-12-04,71.23,16.56,7,False
+muestra_oxidada_comas.txt,muestra_oxidada_comas,532 nm,10,3,10%,1800 gr/mm,50x (10 µm),2026-12-04,64.99,16.561,7,False
+muestra_sin_header.dat,muestra_sin_header,,,,,,,,65.94,16.525,7,False

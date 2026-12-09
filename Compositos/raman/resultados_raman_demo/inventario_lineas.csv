@@ -1,0 +1,22 @@
+muestra,id_pico,posicion_cm1,intensidad,intensidad_rel,fwhm_cm1,area_estimada,snr,metodo_deteccion,asignacion_tentativa
+muestra_ref_horiba,P01,814.39,16.2987,36.13,25.4,430.5223,25.73,Ambos,PANI — deformación anillo benzenoide (814.0)
+muestra_ref_horiba,P02,1166.39,34.4668,76.4,23.41,874.7884,54.42,Ambos,PANI — flexión C-H (benzenoide) (1165.0)
+muestra_ref_horiba,P03,1336.39,26.6757,59.13,53.49,1268.1478,42.12,Ambos,PANI — estiramiento C-N+• (polarón / semiquinoide) (1335.0)
+muestra_ref_horiba,P04,1367.39,17.2406,38.21,10.04,420.2396,27.22,Ambos,
+muestra_ref_horiba,P05,1487.39,23.2677,51.57,26.31,667.0074,36.74,Ambos,PANI — estiramiento C=N (quinoide) (1485.0)
+muestra_ref_horiba,P06,1596.39,45.1156,100.0,45.81,1867.9682,71.23,Ambos,PANI — estiramiento C-C (benzenoide) (1595.0)
+muestra_ref_horiba,P07,1621.39,32.1164,71.19,8.2,654.6995,50.71,Ambos,PANI — estiramiento C=C (quinoide) (1620.0)
+muestra_oxidada_comas,P01,814.39,16.3601,37.16,24.89,450.0037,24.15,Ambos,PANI — deformación anillo benzenoide (814.0)
+muestra_oxidada_comas,P02,1167.39,33.4545,75.98,23.26,853.3062,49.38,Ambos,PANI — flexión C-H (benzenoide) (1165.0)
+muestra_oxidada_comas,P03,1335.39,17.3544,39.41,56.94,890.0549,25.61,Ambos,PANI — estiramiento C-N+• (polarón / semiquinoide) (1335.0)
+muestra_oxidada_comas,P04,1368.39,15.6357,35.51,12.26,397.6374,23.08,Ambos,
+muestra_oxidada_comas,P05,1491.39,36.7542,83.47,26.95,1090.1422,54.25,Ambos,PANI — estiramiento C=N (quinoide) (1485.0)
+muestra_oxidada_comas,P06,1597.39,44.0319,100.0,27.65,1749.2218,64.99,Ambos,PANI — estiramiento C-C (benzenoide) (1595.0)
+muestra_oxidada_comas,P07,1626.39,29.9191,67.95,10.44,700.9881,44.16,Ambos,PANI — estiramiento C=C (quinoide) (1620.0)
+muestra_sin_header,P01,813.39,472.5284,35.35,25.54,13178.1601,23.31,Solo_Prominencia,PANI — deformación anillo benzenoide (814.0)
+muestra_sin_header,P02,1166.39,1006.1362,75.26,23.09,25388.0509,49.63,Ambos,PANI — flexión C-H (benzenoide) (1165.0)
+muestra_sin_header,P03,1337.39,693.9656,51.91,55.03,33665.5808,34.23,Ambos,PANI — estiramiento C-N+• (polarón / semiquinoide) (1335.0)
+muestra_sin_header,P04,1368.39,512.9415,38.37,9.9,11949.7684,25.3,Ambos,
+muestra_sin_header,P05,1488.39,888.3394,66.45,26.54,26297.2187,43.82,Ambos,PANI — estiramiento C=N (quinoide) (1485.0)
+muestra_sin_header,P06,1596.39,1336.8137,100.0,47.69,55299.9804,65.94,Ambos,PANI — estiramiento C-C (benzenoide) (1595.0)
+muestra_sin_header,P07,1624.39,927.8112,69.4,9.39,20339.1366,45.76,Ambos,PANI — estiramiento C=C (quinoide) (1620.0)

@@ -1,0 +1,23 @@
+{
+  "Amine in-plane (pH2/8)": 522.0,
+  "Ring def. 6b (ox)": 649.0,
+  "Imine C-N-C (ox)": 750.0,
+  "Q def. (pH8/2 ox)": 783.0,
+  "C-N-C bend (red)": 808.0,
+  "B def. 1 (LES red)": 830.0,
+  "B def. 1 (ox)": 844.0,
+  "B def. 1 (LES pH2)": 884.0,
+  "C-H bend 9a (ES/EB/PNB)": 1161.0,
+  "C-H bend 9a (LES)": 1190.0,
+  "C-N amine (ES/EB)": 1222.0,
+  "C-N+ protonado (LES)": 1255.0,
+  "C~N+ polarón (ox/red)": 1324.0,
+  "C~N+ polarón (LES/ES)": 1343.0,
+  "C~N+ polarón loc. (ox)": 1382.0,
+  "C=N imina (ox pH2/8)": 1457.0,
+  "C=N imina (red pH2)": 1487.0,
+  "Banda ox menor": 1553.0,
+  "C=C Q 8a (ox pH2/8)": 1585.0,
+  "C-C B 8a (LEB/PNB pH8)": 1617.0,
+  "C-C B 8a (LES/PNS pH2)": 1624.0
+}
