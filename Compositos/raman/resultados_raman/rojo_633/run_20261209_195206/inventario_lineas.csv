@@ -1,0 +1,27 @@
+muestra,id_pico,posicion_cm1,intensidad,intensidad_rel,fwhm_cm1,area_estimada,snr,metodo_deteccion,asignacion_tentativa
+Marron baseline verde,P01,294.8,133.4199,29.77,14.03,2400.8264,9.2,Ambos,
+Marron baseline verde,P02,514.58,103.602,23.12,22.13,2471.9379,7.15,Solo_Prominencia,Amine in-plane (523)
+Marron baseline verde,P03,587.79,177.6295,39.63,17.67,3502.9234,12.25,Ambos,Ring def. 6b (red) (590)
+Marron baseline verde,P04,815.66,262.2841,58.52,35.77,12187.4075,18.09,Ambos,C-N-C bend (811)
+Marron baseline verde,P05,832.55,229.175,51.13,0.0,3452.713,15.81,Solo_2daDerivada (posible hombro),B def. 1 (red) (831)
+Marron baseline verde,P06,872.96,124.238,27.72,13.42,3383.3098,8.57,Solo_Prominencia,B def. 1 (LES pH2) (873)
+Marron baseline verde,P07,1161.94,448.1995,100.0,49.24,26000.5619,30.91,Solo_Prominencia,C-H bend 9a (ox/EB) (1163)
+Marron baseline verde,P08,1197.58,200.6487,44.77,0.0,2485.1056,13.84,Solo_2daDerivada (posible hombro),
+Marron baseline verde,P09,1253.97,95.1389,21.23,24.5,3357.4682,6.56,Solo_Prominencia,C-N+ protonado (LES) (1253)
+Marron baseline verde,P10,1319.54,395.7497,88.3,58.23,24656.9199,27.3,Ambos,C~N+ polarón (red/ox) (1321)
+Marron baseline verde,P11,1485.14,204.7435,45.68,28.54,8461.1324,14.12,Solo_Prominencia,C=N imina (red pH2) (1488)
+Marron baseline verde,P12,1624.48,299.0836,66.73,73.83,20850.6176,20.63,Ambos,C-C B 8a (pH2) (1624)
+Marron 1 verde ini,P01,296.59,258.3075,25.33,14.91,4821.9144,14.81,Ambos,
+Marron 1 verde ini,P02,417.77,148.1705,14.53,48.79,7237.9606,8.5,Solo_Prominencia,
+Marron 1 verde ini,P03,521.58,216.9787,21.28,24.58,5930.1305,12.44,Ambos,Amine in-plane (523)
+Marron 1 verde ini,P04,587.79,362.8551,35.58,17.63,7225.6322,20.81,Ambos,Ring def. 6b (red) (590)
+Marron 1 verde ini,P05,656.95,135.3545,13.27,20.25,2602.6029,7.76,Ambos,Ring def. 6b (ox) (651)
+Marron 1 verde ini,P06,815.66,402.3357,39.45,40.87,21854.5527,23.07,Ambos,C-N-C bend (811)
+Marron 1 verde ini,P07,874.64,193.2721,18.95,15.42,5886.1715,11.08,Solo_Prominencia,B def. 1 (LES pH2) (873)
+Marron 1 verde ini,P08,1166.81,1019.837,100.0,49.17,57348.5926,58.49,Ambos,C-H bend 9a (ES pH2) (1170)
+Marron 1 verde ini,P09,1261.99,214.9959,21.08,24.24,10030.4687,12.33,Solo_Prominencia,C-N+ protonado (LES) (1253)
+Marron 1 verde ini,P10,1321.13,720.4282,70.64,60.42,49528.6019,41.32,Ambos,C~N+ polarón (red/ox) (1321)
+Marron 1 verde ini,P11,1483.58,458.366,44.95,23.13,21250.6474,26.29,Ambos,C=N imina (red pH2) (1488)
+Marron 1 verde ini,P12,1514.76,438.8749,43.03,13.91,13795.9651,25.17,Ambos,δ(N-H) pH2 (1522)
+Marron 1 verde ini,P13,1582.93,714.2635,70.04,82.22,77704.2508,40.96,Ambos,C=C Q 8a (ox pH2) (1585)
+Marron 1 verde ini,P14,1624.48,635.4736,62.31,11.07,14568.2179,36.44,Ambos,C-C B 8a (pH2) (1624)

@@ -1,0 +1,7 @@
+# Corrida: 20261209_184959
+# Serie: rojo_633
+# Archivos (4):
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Rojo 3 rojo 15:11.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Rojo 6 rojo 15:24.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Rojo 8 rojo 15:34.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Rojo baseline rojo.txt

@@ -1,0 +1,7 @@
+# Corrida: 20261209_195504
+# Serie: marron_532
+# Archivos (4):
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 1 verde ini.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 4 verde 14:16.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 6 verde 14:30.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 9 verde 14:46.txt

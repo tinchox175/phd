@@ -1,0 +1,5 @@
+# Corrida: 20261209_195206
+# Serie: rojo_633
+# Archivos (2):
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron baseline verde.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 1 verde ini.txt

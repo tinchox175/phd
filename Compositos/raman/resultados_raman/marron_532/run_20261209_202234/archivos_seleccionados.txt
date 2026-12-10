@@ -1,0 +1,10 @@
+# Corrida: 20261209_202234
+# Serie: marron_532
+# Archivos (7):
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 1 verde ini.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 2 verde ini.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 10 verde lejos.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron baseline verde 2.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron baseline verde 3.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron baseline verde.txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Rojo baseline verde.txt

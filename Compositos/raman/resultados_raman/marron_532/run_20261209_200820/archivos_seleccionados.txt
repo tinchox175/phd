@@ -1,0 +1,7 @@
+# Corrida: 20261209_200820
+# Serie: marron_532
+# Archivos (4):
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 3 verde ini (Emeral).txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 4 verde 14:16 (Perni).txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 6 verde 14:30 (Leuco).txt
+/home/martin/LBT/phd/Compositos/raman/ramans/txt/Marron 9 verde 14:46 (Emeral?).txt

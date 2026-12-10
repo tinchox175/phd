@@ -1,0 +1,25 @@
+muestra,id_pico,posicion_cm1,intensidad,intensidad_rel,fwhm_cm1,area_estimada,snr,metodo_deteccion,asignacion_tentativa
+Marron baseline verde,P01,514.58,105.8993,23.56,22.37,2585.3876,7.17,Solo_Prominencia,Amine in-plane (pH2/8) (522)
+Marron baseline verde,P02,587.79,178.4382,39.71,17.75,3544.7859,12.08,Ambos,
+Marron baseline verde,P03,815.66,265.737,59.13,36.18,12531.7744,17.98,Ambos,C-N-C bend (red) (808)
+Marron baseline verde,P04,832.55,232.9428,51.83,0.0,3516.1094,15.77,Solo_2daDerivada (posible hombro),B def. 1 (LES red) (830)
+Marron baseline verde,P05,872.96,127.6177,28.4,13.08,3517.0124,8.64,Solo_Prominencia,B def. 1 (LES pH2) (884)
+Marron baseline verde,P06,1161.94,449.4053,100.0,49.41,26191.4272,30.42,Solo_Prominencia,C-H bend 9a (ES/EB/PNB) (1161)
+Marron baseline verde,P07,1197.58,202.61,45.08,0.0,2517.0255,13.71,Solo_2daDerivada (posible hombro),C-H bend 9a (LES) (1190)
+Marron baseline verde,P08,1253.97,100.9172,22.46,24.35,3729.4959,6.83,Solo_Prominencia,C-N+ protonado (LES) (1255)
+Marron baseline verde,P09,1319.54,402.2673,89.51,58.61,25530.6375,27.23,Ambos,C~N+ polarón (ox/red) (1324)
+Marron baseline verde,P10,1485.14,205.2878,45.68,28.66,8496.4164,13.89,Solo_Prominencia,C=N imina (red pH2) (1487)
+Marron baseline verde,P11,1624.48,294.3996,65.51,73.62,20228.6607,19.92,Ambos,C-C B 8a (LES/PNS pH2) (1624)
+Marron 4 verde 14:16,P01,518.08,160.7265,21.47,21.3,3838.0496,8.5,Solo_Prominencia,Amine in-plane (pH2/8) (522)
+Marron 4 verde 14:16,P02,587.79,290.3309,38.79,22.07,6724.776,15.35,Ambos,
+Marron 4 verde 14:16,P03,815.66,262.5022,35.07,31.48,8965.1186,13.88,Solo_Prominencia,C-N-C bend (red) (808)
+Marron 4 verde 14:16,P04,878.0,111.2709,14.86,15.67,2244.4046,5.88,Solo_Prominencia,B def. 1 (LES pH2) (884)
+Marron 4 verde 14:16,P05,1163.56,748.5535,100.0,49.32,41308.4272,39.58,Solo_Prominencia,C-H bend 9a (ES/EB/PNB) (1161)
+Marron 4 verde 14:16,P06,1168.43,723.6279,96.67,0.0,11188.8715,38.26,Solo_2daDerivada (posible hombro),C-H bend 9a (ES/EB/PNB) (1161)
+Marron 4 verde 14:16,P07,1260.39,121.1436,16.18,23.94,3699.2446,6.4,Solo_Prominencia,C-N+ protonado (LES) (1255)
+Marron 4 verde 14:16,P08,1319.54,489.8765,65.44,55.02,29231.8949,25.9,Ambos,C~N+ polarón (ox/red) (1324)
+Marron 4 verde 14:16,P09,1346.58,427.5257,57.11,0.0,6355.9863,22.6,Solo_2daDerivada (posible hombro),C~N+ polarón (LES/ES) (1343)
+Marron 4 verde 14:16,P10,1483.58,364.1275,48.64,13.84,11653.7625,19.25,Solo_Prominencia,C=N imina (red pH2) (1487)
+Marron 4 verde 14:16,P11,1514.76,370.0019,49.43,18.0,14795.6338,19.56,Solo_Prominencia,
+Marron 4 verde 14:16,P12,1582.93,591.3627,79.0,103.06,75881.3025,31.27,Solo_Prominencia,C=C Q 8a (ox pH2/8) (1585)
+Marron 4 verde 14:16,P13,1624.48,528.745,70.64,9.69,12366.0,27.95,Solo_2daDerivada (posible hombro),C-C B 8a (LES/PNS pH2) (1624)
