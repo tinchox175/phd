@@ -1,0 +1,7 @@
+# Corrida: 20261210_172153
+# Serie: marron_532
+# Archivos (4):
+E:\trabajo\phd\phd\Compositos\raman\ramans\txt\Marron 1 verde ini.txt
+E:\trabajo\phd\phd\Compositos\raman\ramans\txt\Marron 3 verde ini (Emeral).txt
+E:\trabajo\phd\phd\Compositos\raman\ramans\txt\Marron 9 verde 14-46 (Emeral).txt
+E:\trabajo\phd\phd\Compositos\raman\ramans\txt\Marron 10 verde lejos.txt

@@ -1,0 +1,8 @@
+# Corrida: 20261210_122716
+# Serie: marron_532
+# Archivos (5):
+E:\trabajo\phd\phd\Compositos\raman\ramans\txt\Marron baseline verde.txt
+E:\trabajo\phd\phd\Compositos\raman\ramans\txt\Marron baseline verde 2.txt
+E:\trabajo\phd\phd\Compositos\raman\ramans\txt\Marron 1 verde ini.txt
+E:\trabajo\phd\phd\Compositos\raman\ramans\txt\Marron 2 verde ini.txt
+E:\trabajo\phd\phd\Marron 3 verde ini.txt

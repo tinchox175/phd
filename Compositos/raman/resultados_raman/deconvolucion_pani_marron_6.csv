@@ -1,4 +1,0 @@
-muestra,ventana_cm1,perfil,id_comp,posicion_cm1,err_posicion_cm1,fwhm_cm1,err_fwhm_cm1,area,err_area,altura_pico,eta,chi2,chi2_red,dof
-pani_marron_6,1100-1700,pseudo_voigt,C01,1191.384,0.28,18.439,1.135,7868.4273,304.1455,271.4246,1.0,1466.8,3.975,369
-pani_marron_6,1100-1700,pseudo_voigt,C02,1336.645,0.652,55.727,1.819,10341.2821,563.9881,174.3052,0.0,1466.8,3.975,369
-pani_marron_6,1100-1700,pseudo_voigt,C03,1612.55,0.301,64.197,0.863,27237.9234,621.9235,398.5581,0.0,1466.8,3.975,369

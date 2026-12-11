@@ -1,6 +1,0 @@
-muestra,ventana_cm1,perfil,id_comp,posicion_cm1,err_posicion_cm1,fwhm_cm1,err_fwhm_cm1,area,err_area,altura_pico,eta,chi2,chi2_red,dof
-pani_marron_mediofoco,1100-1700,pseudo_voigt,C01,1160.732,0.689,55.694,1.64,20844.0206,888.7115,345.8545,0.0501,3111.78,8.62,361
-pani_marron_mediofoco,1100-1700,pseudo_voigt,C02,1194.527,0.386,9.777,1.072,1227.4858,588.4531,117.8217,0.0,3111.78,8.62,361
-pani_marron_mediofoco,1100-1700,pseudo_voigt,C03,1330.888,0.373,51.47,1.04,15697.9581,1033.3253,279.2463,0.0786,3111.78,8.62,361
-pani_marron_mediofoco,1100-1700,pseudo_voigt,C04,1584.88,1.938,150.0,2.994,51903.155,5230.6761,325.0583,0.0,3111.78,8.62,361
-pani_marron_mediofoco,1100-1700,pseudo_voigt,C05,1611.02,0.734,51.859,2.845,12437.6228,4321.8366,225.2806,0.0,3111.78,8.62,361

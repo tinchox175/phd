@@ -1,0 +1,5 @@
+# Corrida: 20261210_122142
+# Serie: marron_532
+# Archivos (2):
+E:\trabajo\phd\phd\Compositos\raman\ramans\txt\Marron 1 verde ini.txt
+E:\trabajo\phd\phd\Compositos\raman\ramans\txt\Marron 10 verde lejos.txt

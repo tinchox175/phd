@@ -1,0 +1,55 @@
+muestra,id_pico,posicion_cm1,intensidad,intensidad_rel,fwhm_cm1,area_estimada,snr,metodo_deteccion,asignacion_tentativa,origen,banda_id,banda_nombre,modo_vibracional,formas_asociadas
+Marron baseline verde,P01,294.8,133.4199,29.77,14.03,2400.8264,9.2,Ambos,,deteccion_baja_freq,sin_asignar,,,
+Marron baseline verde,P02,514.58,103.602,23.12,22.13,2471.9379,7.15,Solo_Prominencia,Amine in-plane (pH2/8) (522),deteccion_baja_freq,amine_def_520,Deformación amina / anillo (16b),δ(C-N-C) / γ(ring) 16b,ES/EB/PB/PS
+Marron baseline verde,P03,587.79,177.6295,39.63,17.67,3502.9234,12.25,Ambos,,deteccion_baja_freq,ring_def_585,Deformación de anillo / fenazina (6b),γ(ring) 6b / unidades fenazina,ES/PS/PB
+Marron baseline verde,P04,815.66,262.2841,58.52,35.77,12187.4075,18.09,Ambos,C-N-C bend (red) (808),deteccion_baja_freq,cnc_bend_812,Flexión C-N-C (semiquinoide/amina),δ(C-N-C) / δ(ring) 1,ES/EB
+Marron baseline verde,P05,832.55,229.175,51.13,0.0,3452.713,15.81,Solo_2daDerivada (posible hombro),B def. 1 (LES red) (830),deteccion_baja_freq,b_breathing_830,Respiración anillo benzenoide (1),δ(ring B) modo 1,LB/LS/ES
+Marron baseline verde,P06,872.96,124.238,27.72,13.42,3383.3098,8.57,Solo_Prominencia,B def. 1 (LES pH2) (884),deteccion_baja_freq,b_def_878,Deformación B protonado (1),δ(ring B) modo 1 (ácido),LS/ES
+Marron baseline verde,P07,1161.94,448.1995,100.0,49.24,26000.5619,30.91,Solo_Prominencia,C-H bend 9a (ES/EB/PNB) (1161),deteccion_1100_1700,ch_q_sq_1165,"Flexión C-H (Q / SQ, modo 9a)",δ(C-H) 9a (Q/SQ),ES/EB/PB/PS
+Marron baseline verde,P08,1197.58,200.6487,44.77,0.0,2485.1056,13.84,Solo_2daDerivada (posible hombro),C-H bend 9a (LES) (1190),deteccion_1100_1700,ch_b_1190,"Flexión C-H benzenoide (LB / LS, modo 9a)",δ(C-H) 9a (B),LS/LB
+Marron baseline verde,P09,1253.97,95.1389,21.23,24.5,3357.4682,6.56,Solo_Prominencia,C-N+ protonado (LES) (1255),deteccion_1100_1700,cn_prot_1255,Estiramiento C-N+ protonado,ν(C-N+) amina/SQ protonada,ES/LS/PS
+Marron baseline verde,P10,1319.54,395.7497,88.3,58.23,24656.9199,27.3,Ambos,C~N+ polarón (ox/red) (1324),deteccion_1100_1700,polaron_deloc_1335,Estiramiento C~N+• polarón deslocalizado,ν(C~N+•) polarón (SQ),ES
+Marron baseline verde,P11,1485.14,204.7435,45.68,28.54,8461.1324,14.12,Solo_Prominencia,C=N imina (red pH2) (1487),deteccion_1100_1700,cn_imine_1475,Estiramiento C=N imina (Q),ν(C=N) quinoide,EB/PB/PS
+Marron baseline verde,P12,1624.48,299.0836,66.73,73.83,20850.6176,20.63,Ambos,C-C B 8a (LES/PNS pH2) (1624),deteccion_1100_1700,cc_b_ls_es_1624,"Estiramiento C-C anillo benzenoide/SQ protonado (LS/ES/PS, 8a)","ν(C-C) B/SQ (8a, sal)",LS/ES/PS
+Marron baseline verde 2,P01,294.8,108.1784,24.55,12.85,1833.5536,6.94,Ambos,,deteccion_baja_freq,sin_asignar,,,
+Marron baseline verde 2,P02,514.58,104.158,23.64,22.87,2508.9946,6.68,Solo_Prominencia,Amine in-plane (pH2/8) (522),deteccion_baja_freq,amine_def_520,Deformación amina / anillo (16b),δ(C-N-C) / γ(ring) 16b,ES/EB/PB/PS
+Marron baseline verde 2,P03,589.53,171.2789,38.87,21.67,3910.7522,10.98,Ambos,,deteccion_baja_freq,ring_def_585,Deformación de anillo / fenazina (6b),γ(ring) 6b / unidades fenazina,ES/PS/PB
+Marron baseline verde 2,P04,813.97,248.4299,56.38,38.11,12677.3145,15.93,Ambos,C-N-C bend (red) (808),deteccion_baja_freq,cnc_bend_812,Flexión C-N-C (semiquinoide/amina),δ(C-N-C) / δ(ring) 1,ES/EB
+Marron baseline verde 2,P05,830.87,236.6746,53.71,0.87,3670.2563,15.17,Solo_2daDerivada (posible hombro),B def. 1 (LES red) (830),deteccion_baja_freq,b_breathing_830,Respiración anillo benzenoide (1),δ(ring B) modo 1,LB/LS/ES
+Marron baseline verde 2,P06,874.64,129.41,29.37,11.66,3342.167,8.3,Ambos,B def. 1 (LES pH2) (884),deteccion_baja_freq,b_def_878,Deformación B protonado (1),δ(ring B) modo 1 (ácido),LS/ES
+Marron baseline verde 2,P07,1165.18,440.6154,100.0,51.78,25737.234,28.25,Ambos,C-H bend 9a (ES/EB/PNB) (1161),deteccion_1100_1700,ch_q_sq_1165,"Flexión C-H (Q / SQ, modo 9a)",δ(C-H) 9a (Q/SQ),ES/EB/PB/PS
+Marron baseline verde 2,P08,1197.58,199.1275,45.19,0.0,2553.2534,12.77,Solo_2daDerivada (posible hombro),C-H bend 9a (LES) (1190),deteccion_1100_1700,ch_b_1190,"Flexión C-H benzenoide (LB / LS, modo 9a)",δ(C-H) 9a (B),LS/LB
+Marron baseline verde 2,P09,1313.16,312.7835,70.99,0.84,4585.1724,20.05,Solo_2daDerivada (posible hombro),C~N+ polarón (ox/red) (1324),deteccion_1100_1700,polaron_deloc_1335,Estiramiento C~N+• polarón deslocalizado,ν(C~N+•) polarón (SQ),ES
+Marron baseline verde 2,P10,1322.72,332.5442,75.47,55.31,20322.2411,21.32,Solo_Prominencia,C~N+ polarón (ox/red) (1324),deteccion_1100_1700,polaron_deloc_1335,Estiramiento C~N+• polarón deslocalizado,ν(C~N+•) polarón (SQ),ES
+Marron baseline verde 2,P11,1486.7,287.7988,65.32,14.15,8492.6901,18.45,Ambos,C=N imina (red pH2) (1487),deteccion_1100_1700,cn_imine_1475,Estiramiento C=N imina (Q),ν(C=N) quinoide,EB/PB/PS
+Marron baseline verde 2,P12,1516.31,262.2779,59.53,17.49,10253.2595,16.82,Solo_Prominencia,,deteccion_1100_1700,nh_bend_1515,Flexión N-H (semiquinoide/bipolarón protonado),δ(N-H),ES/PS
+Marron baseline verde 2,P13,1586.01,436.2473,99.01,101.07,56564.2997,27.97,Solo_Prominencia,C=C Q 8a (ox pH2/8) (1585),deteccion_1100_1700,cc_q_1585,Estiramiento C=C anillo quinoide (8a),ν(C=C) Q (8a),PB/PS/EB/ES
+Marron baseline verde 2,P14,1626.02,429.2362,97.42,0.0,6138.6838,27.52,Solo_2daDerivada (posible hombro),C-C B 8a (LES/PNS pH2) (1624),deteccion_1100_1700,cc_b_ls_es_1624,"Estiramiento C-C anillo benzenoide/SQ protonado (LS/ES/PS, 8a)","ν(C-C) B/SQ (8a, sal)",LS/ES/PS
+Marron baseline verde 3,P01,296.59,130.0839,27.78,16.28,2515.5405,8.19,Ambos,,deteccion_baja_freq,sin_asignar,,,
+Marron baseline verde 3,P02,518.08,112.4623,24.01,21.72,2603.08,7.08,Solo_Prominencia,Amine in-plane (pH2/8) (522),deteccion_baja_freq,amine_def_520,Deformación amina / anillo (16b),δ(C-N-C) / γ(ring) 16b,ES/EB/PB/PS
+Marron baseline verde 3,P03,589.53,192.0682,41.01,19.54,3945.8195,12.1,Ambos,,deteccion_baja_freq,ring_def_585,Deformación de anillo / fenazina (6b),γ(ring) 6b / unidades fenazina,ES/PS/PB
+Marron baseline verde 3,P04,656.95,51.5812,11.01,0.0,481.2416,3.25,Solo_2daDerivada (posible hombro),Ring def. 6b (ox) (649),deteccion_baja_freq,ring_def_650,Deformación de anillo oxidado (6b),γ(ring) 6b,EB/PB/PS
+Marron baseline verde 3,P05,815.66,254.7637,54.4,36.29,11313.7331,16.05,Ambos,C-N-C bend (red) (808),deteccion_baja_freq,cnc_bend_812,Flexión C-N-C (semiquinoide/amina),δ(C-N-C) / δ(ring) 1,ES/EB
+Marron baseline verde 3,P06,876.32,131.9916,28.18,15.09,3363.2033,8.31,Solo_Prominencia,B def. 1 (LES pH2) (884),deteccion_baja_freq,b_def_878,Deformación B protonado (1),δ(ring B) modo 1 (ácido),LS/ES
+Marron baseline verde 3,P07,1165.18,468.317,100.0,49.92,27127.1768,29.5,Ambos,C-H bend 9a (ES/EB/PNB) (1161),deteccion_1100_1700,ch_q_sq_1165,"Flexión C-H (Q / SQ, modo 9a)",δ(C-H) 9a (Q/SQ),ES/EB/PB/PS
+Marron baseline verde 3,P08,1195.96,209.6007,44.76,0.0,2820.981,13.2,Solo_2daDerivada (posible hombro),C-H bend 9a (LES) (1190),deteccion_1100_1700,ch_b_1190,"Flexión C-H benzenoide (LB / LS, modo 9a)",δ(C-H) 9a (B),LS/LB
+Marron baseline verde 3,P09,1257.18,105.3077,22.49,23.94,2644.6334,6.63,Solo_Prominencia,C-N+ protonado (LES) (1255),deteccion_1100_1700,cn_prot_1255,Estiramiento C-N+ protonado,ν(C-N+) amina/SQ protonada,ES/LS/PS
+Marron baseline verde 3,P10,1321.13,392.2407,83.76,56.09,22660.6036,24.71,Solo_Prominencia,C~N+ polarón (ox/red) (1324),deteccion_1100_1700,polaron_deloc_1335,Estiramiento C~N+• polarón deslocalizado,ν(C~N+•) polarón (SQ),ES
+Marron baseline verde 3,P11,1486.7,313.187,66.88,18.77,11690.8328,19.73,Ambos,C=N imina (red pH2) (1487),deteccion_1100_1700,cn_imine_1475,Estiramiento C=N imina (Q),ν(C=N) quinoide,EB/PB/PS
+Marron baseline verde 3,P12,1516.31,276.501,59.04,15.91,9951.4953,17.42,Solo_Prominencia,,deteccion_1100_1700,nh_bend_1515,Flexión N-H (semiquinoide/bipolarón protonado),δ(N-H),ES/PS
+Marron baseline verde 3,P13,1582.93,419.6464,89.61,90.16,54760.9621,26.43,Solo_Prominencia,C=C Q 8a (ox pH2/8) (1585),deteccion_1100_1700,cc_q_1585,Estiramiento C=C anillo quinoide (8a),ν(C=C) Q (8a),PB/PS/EB/ES
+Marron baseline verde 3,P14,1626.02,402.2449,85.89,0.0,5600.0377,25.34,Solo_2daDerivada (posible hombro),C-C B 8a (LES/PNS pH2) (1624),deteccion_1100_1700,cc_b_ls_es_1624,"Estiramiento C-C anillo benzenoide/SQ protonado (LS/ES/PS, 8a)","ν(C-C) B/SQ (8a, sal)",LS/ES/PS
+Marron 1 verde ini,P01,296.59,258.3075,25.33,14.91,4821.9144,14.81,Ambos,,deteccion_baja_freq,sin_asignar,,,
+Marron 1 verde ini,P02,417.77,148.1705,14.53,48.79,7237.9606,8.5,Solo_Prominencia,,deteccion_baja_freq,sin_asignar,,,
+Marron 1 verde ini,P03,521.58,216.9787,21.28,24.58,5930.1305,12.44,Ambos,Amine in-plane (pH2/8) (522),deteccion_baja_freq,amine_def_520,Deformación amina / anillo (16b),δ(C-N-C) / γ(ring) 16b,ES/EB/PB/PS
+Marron 1 verde ini,P04,587.79,362.8551,35.58,17.63,7225.6322,20.81,Ambos,,deteccion_baja_freq,ring_def_585,Deformación de anillo / fenazina (6b),γ(ring) 6b / unidades fenazina,ES/PS/PB
+Marron 1 verde ini,P05,656.95,135.3545,13.27,20.25,2602.6029,7.76,Ambos,Ring def. 6b (ox) (649),deteccion_baja_freq,ring_def_650,Deformación de anillo oxidado (6b),γ(ring) 6b,EB/PB/PS
+Marron 1 verde ini,P06,815.66,402.3357,39.45,40.87,21854.5527,23.07,Ambos,C-N-C bend (red) (808),deteccion_baja_freq,cnc_bend_812,Flexión C-N-C (semiquinoide/amina),δ(C-N-C) / δ(ring) 1,ES/EB
+Marron 1 verde ini,P07,874.64,193.2721,18.95,15.42,5886.1715,11.08,Solo_Prominencia,B def. 1 (LES pH2) (884),deteccion_baja_freq,b_def_878,Deformación B protonado (1),δ(ring B) modo 1 (ácido),LS/ES
+Marron 1 verde ini,P08,1166.81,1019.837,100.0,49.17,57348.5926,58.49,Ambos,C-H bend 9a (ES/EB/PNB) (1161),deteccion_1100_1700,ch_q_sq_1165,"Flexión C-H (Q / SQ, modo 9a)",δ(C-H) 9a (Q/SQ),ES/EB/PB/PS
+Marron 1 verde ini,P09,1261.99,214.9959,21.08,24.24,10030.4687,12.33,Solo_Prominencia,C-N+ protonado (LES) (1255),deteccion_1100_1700,cn_prot_1255,Estiramiento C-N+ protonado,ν(C-N+) amina/SQ protonada,ES/LS/PS
+Marron 1 verde ini,P10,1321.13,720.4282,70.64,60.42,49528.6019,41.32,Ambos,C~N+ polarón (ox/red) (1324),deteccion_1100_1700,polaron_deloc_1335,Estiramiento C~N+• polarón deslocalizado,ν(C~N+•) polarón (SQ),ES
+Marron 1 verde ini,P11,1483.58,458.366,44.95,23.13,21250.6474,26.29,Ambos,C=N imina (red pH2) (1487),deteccion_1100_1700,cn_imine_1475,Estiramiento C=N imina (Q),ν(C=N) quinoide,EB/PB/PS
+Marron 1 verde ini,P12,1514.76,438.8749,43.03,13.91,13795.9651,25.17,Ambos,,deteccion_1100_1700,nh_bend_1515,Flexión N-H (semiquinoide/bipolarón protonado),δ(N-H),ES/PS
+Marron 1 verde ini,P13,1582.93,714.2635,70.04,82.22,77704.2508,40.96,Ambos,C=C Q 8a (ox pH2/8) (1585),deteccion_1100_1700,cc_q_1585,Estiramiento C=C anillo quinoide (8a),ν(C=C) Q (8a),PB/PS/EB/ES
+Marron 1 verde ini,P14,1624.48,635.4736,62.31,11.07,14568.2179,36.44,Ambos,C-C B 8a (LES/PNS pH2) (1624),deteccion_1100_1700,cc_b_ls_es_1624,"Estiramiento C-C anillo benzenoide/SQ protonado (LS/ES/PS, 8a)","ν(C-C) B/SQ (8a, sal)",LS/ES/PS

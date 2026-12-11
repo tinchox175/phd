@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import matplotlib
-matplotlib.use("Agg")
+if "qtagg" not in matplotlib.get_backend().lower() and "tkagg" not in matplotlib.get_backend().lower():
+    matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -154,18 +155,38 @@ def _dibujar_barras_picos(
         return
 
     ultima_etq = -1e9
+    y0_cur, y1_cur = ax.get_ylim()
+    if y_top is not None:
+        # La línea termina justo debajo de las etiquetas en y_top
+        y_line_lo = min(y0_cur, -0.15)
+        y_line_hi = y_top - 0.08
+    else:
+        # Reservar franja superior (~14% de altura) para las etiquetas sin que las cruce la línea
+        ymax_frac = 0.84 if mostrar_etiquetas else 1.0
+        if mostrar_etiquetas and y1_cur > y0_cur:
+            ax.set_ylim(y0_cur, y0_cur + (y1_cur - y0_cur) / 0.82)
+
     for item in picos:
         pos, esp = item[0], item[1]
         if nu_lo <= pos <= nu_hi:
             col = _COLOR_ESPECIE_PICO.get(esp, "gray")
-            ax.axvline(pos, color=col, ls="--", lw=0.75, alpha=0.45, zorder=1)
+            if y_top is not None:
+                ax.vlines(pos, y_line_lo, y_line_hi, color=col, ls="--", lw=0.75, alpha=0.45, zorder=1)
+            else:
+                ax.axvline(pos, ymin=0.0, ymax=ymax_frac, color=col, ls="--", lw=0.75, alpha=0.45, zorder=1)
             if mostrar_etiquetas and pos - ultima_etq >= 22.0:
                 if y_top is not None:
-                    ax.text(pos, y_top, f"{pos:.0f}", rotation=90, ha="center", va="bottom",
-                            fontsize=6.8, color="#444444")
+                    ax.text(
+                        pos, y_top, f"{pos:.0f}", rotation=90, ha="center", va="bottom",
+                        fontsize=6.8, color="#333333", zorder=6,
+                        bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.4),
+                    )
                 else:
-                    ax.text(pos, 0.985, f"{pos:.0f}", transform=ax.get_xaxis_transform(),
-                            rotation=90, ha="center", va="top", fontsize=6.5, color="#444444")
+                    ax.text(
+                        pos, ymax_frac + 0.015, f"{pos:.0f}", transform=ax.get_xaxis_transform(),
+                        rotation=90, ha="center", va="bottom", fontsize=6.5, color="#333333", zorder=6,
+                        bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.4),
+                    )
                 ultima_etq = pos
 
 
@@ -818,6 +839,49 @@ def comparar_multi_espectros(espectros: List[Dict], cfg: Dict, carpeta_salida: P
     fig.savefig(carpeta_salida / "espectros_diferencia.png", dpi=cfg["dpi_figuras"], bbox_inches="tight")
     plt.close(fig)
 
+    # 2b. Resta cruzada todos-contra-todos (matriz N x N: I_fila - I_columna)
+    max_cruz = int(cfg.get("max_espectros_resta_cruzada", 8))
+    if len(espectros) > max_cruz:
+        idxs_c = np.linspace(0, len(espectros) - 1, max_cruz, dtype=int)
+    else:
+        idxs_c = np.arange(len(espectros), dtype=int)
+    nc = len(idxs_c)
+    noms_c = [noms[k] for k in idxs_c]
+    mat_c = mat_y[idxs_c]
+    dmax = max(float(np.max(np.abs(mat_c[:, None, :] - mat_c[None, :, :]))), 1e-6)
+
+    fig, axes = plt.subplots(nc, nc, figsize=(max(7.5, 2.35 * nc), max(6.0, 1.75 * nc)), sharex=True)
+    if nc == 1:
+        axes = np.array([[axes]])
+    for r in range(nc):
+        for c in range(nc):
+            ax_rc = axes[r, c]
+            if r == c:
+                ax_rc.plot(nu_c, mat_c[r], lw=1.1, color=cols[idxs_c[r]])
+                ax_rc.set_facecolor("#f7f7f7")
+                ax_rc.set_ylim(-0.05, 1.08)
+                ax_rc.text(0.04, 0.86, "espectro", transform=ax_rc.transAxes, fontsize=6.5, color="#555555")
+            else:
+                diff = mat_c[r] - mat_c[c]
+                ax_rc.axhline(0.0, color="#666666", ls=":", lw=0.7)
+                ax_rc.fill_between(nu_c, 0.0, diff, where=(diff >= 0), color="#1f77b4", alpha=0.25, lw=0)
+                ax_rc.fill_between(nu_c, 0.0, diff, where=(diff < 0), color="#d62728", alpha=0.25, lw=0)
+                ax_rc.plot(nu_c, diff, lw=0.9, color="#222222")
+                ax_rc.set_ylim(-1.05 * dmax, 1.05 * dmax)
+            ax_rc.grid(True, alpha=0.2)
+            ax_rc.set_yticks([])
+            if r == 0:
+                ax_rc.set_title(f"− {noms_c[c]}", fontsize=7.8, pad=4)
+            if c == 0:
+                ax_rc.set_ylabel(noms_c[r], fontsize=7.5, rotation=0, ha="right", va="center", labelpad=6)
+            if r == nc - 1:
+                ax_rc.tick_params(axis="x", labelsize=7)
+    fig.suptitle(r"Resta cruzada ($I_{\mathrm{fila}} - I_{\mathrm{columna}}$): azul = mayor en fila, rojo = mayor en columna",
+                 fontsize=10.5, y=1.002)
+    plt.tight_layout()
+    fig.savefig(carpeta_salida / "espectros_resta_cruzada.png", dpi=cfg["dpi_figuras"], bbox_inches="tight")
+    plt.close(fig)
+
     # 3. Matrices de similitud (tamaño adaptativo para que nunca colapse)
     n = len(espectros)
     m_p = np.corrcoef(mat_y)
@@ -930,9 +994,13 @@ def comparar_con_referencias(
             ultima_etq = -1e9
             for _, pos_b in sorted(bandas_marcadoras.items(), key=lambda kv: kv[1]):
                 if nu_lo <= pos_b <= nu_hi:
-                    ax.axvline(pos_b, color="gray", ls=":", lw=0.75, alpha=0.6)
+                    ax.vlines(pos_b, -0.15, y_top - 0.08, color="gray", ls=":", lw=0.75, alpha=0.6, zorder=1)
                     if pos_b - ultima_etq >= 24.0:
-                        ax.text(pos_b, y_top, f"{pos_b:.0f}", rotation=90, ha="center", va="bottom", fontsize=7, color="#444444")
+                        ax.text(
+                            pos_b, y_top, f"{pos_b:.0f}", rotation=90, ha="center", va="bottom",
+                            fontsize=7, color="#333333", zorder=6,
+                            bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.4),
+                        )
                         ultima_etq = pos_b
 
         ax.set(
@@ -1205,11 +1273,13 @@ def _graficar_espectros_formas(
 
     paso = 1.15
     y_top = n * paso + 0.15
+    y_lim_lo, y_lim_hi = -0.15, y_top + 1.65
+    ymax_span = (y_top - 0.06 - y_lim_lo) / (y_lim_hi - y_lim_lo)
     for ax, franjas in [(ax_lo, franjas_lo), (ax_hi, franjas_hi)]:
         for j, (x0, x1, col, lab) in enumerate(franjas):
-            ax.axvspan(x0, x1, color=col, alpha=0.11, lw=0)
+            ax.axvspan(x0, x1, ymin=0.0, ymax=ymax_span, color=col, alpha=0.11, lw=0)
             y_lab = y_top + (0.72 if (j % 2 == 1) else 0.02)
-            ax.text(0.5 * (x0 + x1), y_lab, lab, ha="center", va="bottom", fontsize=6.6, color=col, fontweight="bold")
+            ax.text(0.5 * (x0 + x1), y_lab, lab, ha="center", va="bottom", fontsize=6.6, color=col, fontweight="bold", zorder=6)
 
     cols = plt.cm.viridis(np.linspace(0.06, 0.88, max(n, 1)))
     dom_map = dict(zip(df_resumen["muestra"], df_resumen["forma_dominante"]))
@@ -1504,14 +1574,15 @@ def graficar_cascada_por_forma(
         ]
         # Dibujar barras diferenciando jerarquía diagnóstica
         etiquetados: List[float] = []
-        # Primero líneas, luego etiquetas priorizando Primary_Unique > Group_Coordinate > Secondary_Shared
+        # Primero líneas (terminan justo debajo de las etiquetas en y_top), luego etiquetas priorizando Primary_Unique
+        y_line_hi = y_top - 0.08
         for pos, _, tier in picos_forma:
             if tier == "Primary_Unique":
-                ax.axvline(pos, color=col_forma, ls="--", lw=1.35, alpha=0.90, zorder=2)
+                ax.vlines(pos, -0.15, y_line_hi, color=col_forma, ls="--", lw=1.35, alpha=0.90, zorder=2)
             elif tier == "Group_Coordinate":
-                ax.axvline(pos, color=col_forma, ls="--", lw=0.95, alpha=0.60, zorder=1)
+                ax.vlines(pos, -0.15, y_line_hi, color=col_forma, ls="--", lw=0.95, alpha=0.60, zorder=1)
             else:
-                ax.axvline(pos, color=col_forma, ls=":", lw=0.80, alpha=0.35, zorder=1)
+                ax.vlines(pos, -0.15, y_line_hi, color=col_forma, ls=":", lw=0.80, alpha=0.35, zorder=1)
 
         orden_prioridad = {"Primary_Unique": 0, "Group_Coordinate": 1, "Secondary_Shared": 2}
         for pos, _, tier in sorted(picos_forma, key=lambda t: (orden_prioridad.get(t[2], 2), t[0])):
@@ -1530,6 +1601,8 @@ def graficar_cascada_por_forma(
                     color=col_forma,
                     alpha=1.0 if es_prim else (0.55 if es_sec else 0.85),
                     fontweight="bold" if es_prim else "normal",
+                    zorder=6,
+                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.3),
                 )
                 etiquetados.append(pos)
 

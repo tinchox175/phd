@@ -31,6 +31,9 @@ REF_DIR = BASE_DIR / "referencias_literatura"
 # Elegí qué serie experimental analizar: "marron_532" o "rojo_633"
 SERIE = "marron_532"
 
+# Preprocesamiento (True = despiking + línea de base arPLS + suavizado; False = crudo normalizado)
+PREPROCESAR = True
+
 # Selección manual de archivos a analizar:
 #   - None: analiza todos los archivos de la SERIE elegida arriba.
 #   - Lista de nombres (en ramans/txt/) o rutas completas: analiza solo esos archivos.
@@ -62,9 +65,10 @@ def _elegir_archivos_dialogo(carpeta_inicial: Path = DATA_DIR) -> list[Path]:
     return [Path(p) for p in seleccion]
 
 
-# Permitir elegir serie, --pick o archivos por línea de comandos
+# Permitir elegir serie, --pick, --deconv o archivos por línea de comandos
 _args_extra = []
 _usar_pick = False
+_forzar_deconv = False
 if __name__ == "__main__" and len(sys.argv) > 1:
     i = 1
     while i < len(sys.argv):
@@ -73,6 +77,9 @@ if __name__ == "__main__" and len(sys.argv) > 1:
             i += 2
         elif sys.argv[i] == "--pick":
             _usar_pick = True
+            i += 1
+        elif sys.argv[i] == "--deconv":
+            _forzar_deconv = True
             i += 1
         else:
             _args_extra.append(_resolver_ruta(sys.argv[i]))
@@ -157,15 +164,15 @@ CONFIG = {
     "normalizar_por_exposicion": True,
     "modo_normalizacion": "maximo",         # "maximo", "area", "vector", "pico_ref", "ninguna"
     "picos_referencia_csv": REF_DIR / "raman_peaks_pani_pss_water_532_633nm.csv",
-    "generar_graficos": False,              # deshabilita los demás gráficos; solo genera la cascada 3x2
+    "generar_graficos": True,               # genera superposición, resta cruzada, cascada 3x2 y diagnósticos
 
-    # Preprocesamiento
-    "activar_despiking": True,
+    # Preprocesamiento (controlado por PREPROCESAR al inicio del archivo)
+    "activar_despiking": PREPROCESAR,
     "despike_umbral_z": 6.0,
-    "activar_linea_base": True,
+    "activar_linea_base": PREPROCESAR,
     "metodo_linea_base": "arpls",           # "arpls", "als", "modpoly"
     "als_lam": 1e5,
-    "activar_suavizado": True,
+    "activar_suavizado": PREPROCESAR,
     "savgol_ventana": 9,
     "savgol_orden": 3,
 
@@ -177,8 +184,9 @@ CONFIG = {
     "tol_asignacion_cm1": 15.0,
 
     # Deconvolución (ajusta con σ empírico -> reporta χ² y χ²_r)
-    # Semillas ancladas en las bandas diagnósticas de las 6 formas (LB, LS, EB, ES, PB, PS)
-    "activar_deconvolucion": True,
+    # Desactivada por defecto para que los gráficos salgan en ~1 s;
+    # poné True o pasá --deconv si necesitás áreas deconvolucionadas y χ²_r.
+    "activar_deconvolucion": False or _forzar_deconv,
     "perfil_deconvolucion": "pseudo_voigt", # "lorentziana", "gaussiana", "pseudo_voigt"
     "ventanas_deconvolucion": [(1100.0, 1700.0)],
     "delta_centro_cm1": 10.0,
