@@ -198,7 +198,7 @@ __PLOTLY_SCRIPT_TAG__
     font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
     color: var(--muted); margin: 0 0 6px 0;
   }
-  select, button {
+  select, button, input[type="number"] {
     font-family: inherit; font-size: 12px; border: 1px solid var(--border);
     border-radius: 4px; background: var(--input-bg); color: var(--text); padding: 4px 7px;
   }
@@ -355,10 +355,23 @@ __PLOTLY_SCRIPT_TAG__
         <label for="normSelect">Normalización:</label>
         <select id="normSelect">
           <option value="maximo">maximo (0–1)</option>
+          <option value="pico_ref">pico fijo (cm⁻¹)</option>
           <option value="area">area (= 1)</option>
           <option value="vector">vector (L2)</option>
           <option value="ninguna">ninguna</option>
         </select>
+        <label for="refPeakCm1" id="refPeakLbl" style="display:none;">Pico ref (±15):</label>
+        <input type="number" id="refPeakCm1" list="refPeakPresets" value="1165" min="200" max="3600" step="5"
+               style="display:none;width:100%;" title="Número de onda del pico de referencia (busca el máximo local en ±15 cm⁻¹)" />
+        <datalist id="refPeakPresets">
+          <option value="1165" label="1165 (SQ/Q C-H)"></option>
+          <option value="1325" label="1325 (ES polarón)"></option>
+          <option value="1485" label="1485 (C=N / bipolarón)"></option>
+          <option value="1585" label="1585 (Q/SQ C=C)"></option>
+          <option value="1624" label="1624 (Sal B/SQ)"></option>
+          <option value="1004" label="1004 (PSS anillo)"></option>
+          <option value="1036" label="1036 (PSS SO3-)"></option>
+        </datalist>
         <label for="laserSelect">Láser (picos):</label>
         <select id="laserSelect">
           <option value="auto">Auto</option>
@@ -567,6 +580,27 @@ function normalizeArray(nu, y, mode) {
     for (let i = 0; i < y.length; i++) if (y[i] > mx) mx = y[i];
     return { y: mx > 0 ? y.map(v => v / mx) : y.slice(), label: "Intensidad norm. (máx = 1)" };
   }
+  if (mode === "pico_ref") {
+    const el = document.getElementById("refPeakCm1");
+    const refCm1 = el ? (parseFloat(el.value) || 1165) : 1165;
+    const tol = 15;
+    let mx = -Infinity;
+    for (let i = 0; i < nu.length; i++) {
+      if (Math.abs(nu[i] - refCm1) <= tol && y[i] > mx) mx = y[i];
+    }
+    if (!isFinite(mx) || mx <= 0) {
+      let bestIdx = 0, bestDist = Infinity;
+      for (let i = 0; i < nu.length; i++) {
+        const d = Math.abs(nu[i] - refCm1);
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
+      }
+      mx = y[bestIdx];
+    }
+    return {
+      y: mx > 0 ? y.map(v => v / mx) : y.slice(),
+      label: `Intensidad norm. (pico ${Math.round(refCm1)} cm⁻¹ = 1)`
+    };
+  }
   if (mode === "area") {
     let area = 0;
     for (let i = 1; i < nu.length; i++) {
@@ -621,6 +655,17 @@ function getActiveSpectra() {
   return list;
 }
 
+function isPeakIsolated(peak, laser, tol = 6) {
+  const pos = laser === 633 ? peak.p633 : peak.p532;
+  if (pos == null) return false;
+  for (const other of DATA.peaks) {
+    if (other.species === peak.species) continue;
+    const opos = laser === 633 ? other.p633 : other.p532;
+    if (opos != null && Math.abs(opos - pos) <= tol) return false;
+  }
+  return true;
+}
+
 function getFilteredPeaks(laser, nuLo, nuHi, onlySpecies = null) {
   if (!document.getElementById("chkPeaksOn").checked) return [];
   const primOnly = document.getElementById("chkPrimaryOnly").checked;
@@ -630,16 +675,23 @@ function getFilteredPeaks(laser, nuLo, nuHi, onlySpecies = null) {
     if (pos == null || pos < nuLo || pos > nuHi) continue;
     if (onlySpecies) { if (p.species !== onlySpecies) continue; }
     else if (!checkedSpecies.has(p.species)) continue;
-    if (primOnly && p.tier !== "Primary_Unique") continue;
-    out.push({ ...p, pos });
+    const isUnique = (p.tier === "Primary_Unique") && isPeakIsolated(p, laser, 6);
+    if (primOnly && !isUnique) continue;
+    out.push({ ...p, pos, isUnique });
   }
   out.sort((a, b) => a.pos - b.pos);
   return out;
 }
 
+function _shortSpecies(sp) {
+  if (sp === "Phenazine") return "Phen";
+  if (sp === "Water") return "H2O";
+  return sp;
+}
+
 function buildPeakShapesAndAnnotations(peaks, {
-  xref = "x", yrefLine = "paper", yLine0 = 0, yLine1 = 0.84,
-  yrefText = "paper", yText = 0.855, showLabels = true, minSpacing = 22
+  xref = "x", yrefLine = "paper", yLine0 = 0, yLine1 = 0.81,
+  yrefText = "paper", yText = 0.825, showLabels = true, minSpacing = 14
 } = {}) {
   const tc = themeColors();
   const shapes = [], annotations = [];
@@ -647,36 +699,73 @@ function buildPeakShapesAndAnnotations(peaks, {
 
   for (const p of peaks) {
     const col = speciesColor(p.species);
-    const isPrim = p.tier === "Primary_Unique";
+    const isPrim = !!p.isUnique;
     const isSec = p.tier === "Secondary_Shared";
     shapes.push({
       type: "line", xref, yref: yrefLine,
       x0: p.pos, x1: p.pos, y0: yLine0, y1: yLine1,
-      line: { color: col, width: isPrim ? 1.4 : (isSec ? 0.85 : 1.0), dash: isSec ? "dot" : "dash" },
-      opacity: isPrim ? 0.82 : (isSec ? 0.40 : 0.58),
+      line: { color: col, width: isPrim ? 1.5 : (isSec ? 0.85 : 1.05), dash: isSec ? "dot" : "dash" },
+      opacity: isPrim ? 0.85 : (isSec ? 0.40 : 0.62),
       layer: "below"
     });
   }
 
-  if (showLabels) {
-    const placed = [];
-    const sorted = peaks.slice().sort((a, b) =>
-      (tierOrder[a.tier] ?? 2) - (tierOrder[b.tier] ?? 2) || a.pos - b.pos
-    );
-    for (const p of sorted) {
-      if (placed.every(prev => Math.abs(p.pos - prev) >= minSpacing)) {
-        const col = speciesColor(p.species);
-        const isPrim = p.tier === "Primary_Unique";
-        annotations.push({
-          x: p.pos, y: yText, xref, yref: yrefText,
-          text: isPrim ? `<b>${Math.round(p.pos)}*</b>` : `${Math.round(p.pos)}`,
-          textangle: -90, showarrow: false, xanchor: "center", yanchor: "bottom",
-          bgcolor: tc.annBg,
-          font: { size: isPrim ? 10 : 9, color: col },
-          hovertext: `${p.species}: ${p.name} (${p.pos} cm⁻¹)<br>${p.meaning}`
-        });
-        placed.push(p.pos);
+  if (showLabels && peaks.length) {
+    // Agrupar picos cercanos (sin descartar ninguno) para apilar sus etiquetas verticalmente
+    const clusterTol = Math.min(14, Math.max(8, minSpacing * 0.65));
+    const ordered = peaks.slice().sort((a, b) => a.pos - b.pos);
+    const clusters = [];
+    for (const p of ordered) {
+      const last = clusters[clusters.length - 1];
+      if (last && (p.pos - last[last.length - 1].pos) <= clusterTol) {
+        last.push(p);
+      } else {
+        clusters.push([p]);
       }
+    }
+
+    for (const grp of clusters) {
+      grp.sort((a, b) =>
+        (a.isUnique === b.isUnique ? 0 : (a.isUnique ? -1 : 1)) ||
+        (tierOrder[a.tier] ?? 2) - (tierOrder[b.tier] ?? 2) ||
+        a.pos - b.pos
+      );
+      const cx = grp.reduce((s, p) => s + p.pos, 0) / grp.length;
+
+      let textHtml = "";
+      if (grp.length === 1) {
+        const p = grp[0];
+        const col = speciesColor(p.species);
+        const num = `${Math.round(p.pos)}${p.isUnique ? "*" : ""}`;
+        textHtml = `<span style="color:${col}">${p.isUnique ? "<b>" : ""}${num}${p.isUnique ? "</b>" : ""}</span>`;
+      } else {
+        // Múltiples picos superpuestos: apilar etiquetas verticalmente (textangle -90) sin ensanchar el pico
+        const tokens = grp.map(p => {
+          const col = speciesColor(p.species);
+          const sp = _shortSpecies(p.species);
+          const num = `${Math.round(p.pos)}${p.isUnique ? "*" : ""}`;
+          return `<span style="color:${col}">${p.isUnique ? "<b>" : ""}${num} ${sp}${p.isUnique ? "</b>" : ""}</span>`;
+        });
+        // Si hay más de 2, dividir en columnas compactas de a 2 para no desbordar arriba
+        const cols = [];
+        for (let i = 0; i < tokens.length; i += 2) {
+          cols.push(tokens.slice(i, i + 2).join(" · "));
+        }
+        textHtml = cols.join("<br>");
+      }
+
+      const hoverHtml = grp.map(p =>
+        `<b>${p.species}</b>${p.isUnique ? " (*)" : ""}: ${p.name} (${p.pos} cm⁻¹)<br>${p.meaning}`
+      ).join("<br><br>");
+
+      annotations.push({
+        x: cx, y: yText, xref, yref: yrefText,
+        text: textHtml,
+        textangle: -90, showarrow: false, xanchor: "center", yanchor: "bottom",
+        bgcolor: tc.annBg,
+        font: { size: grp.length === 1 ? (grp[0].isUnique ? 10 : 9) : 8.5 },
+        hovertext: hoverHtml
+      });
     }
   }
   return { shapes, annotations };
@@ -784,7 +873,14 @@ function initControls() {
 
   document.getElementById("seriesSelect").addEventListener("change", loadSeries);
   document.getElementById("chkPrep").addEventListener("change", render);
-  document.getElementById("normSelect").addEventListener("change", render);
+  document.getElementById("normSelect").addEventListener("change", () => {
+    const isPico = document.getElementById("normSelect").value === "pico_ref";
+    document.getElementById("refPeakLbl").style.display = isPico ? "" : "none";
+    document.getElementById("refPeakCm1").style.display = isPico ? "" : "none";
+    render();
+  });
+  document.getElementById("refPeakCm1").addEventListener("change", render);
+  document.getElementById("refPeakCm1").addEventListener("input", render);
   document.getElementById("laserSelect").addEventListener("change", render);
   document.getElementById("paletteSelect").addEventListener("change", () => { updateSwatches(); render(); });
   document.getElementById("chkPeaksOn").addEventListener("change", render);

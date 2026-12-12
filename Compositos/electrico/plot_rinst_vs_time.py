@@ -8,6 +8,8 @@ from pathlib import Path
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
+import numpy as np
 import pandas as pd
 
 # Default files to analyze when no CLI paths or --pick are given.
@@ -35,9 +37,36 @@ def pick_files_dialog(initial_dir: str = DEFAULT_DIR) -> list[Path]:
     return [Path(p) for p in selected]
 
 
+def detect_vlimit_regions(
+    df: pd.DataFrame,
+    vlimit_frac: float = 0.92,
+    merge_gap_pts: int = 3,
+) -> tuple[pd.Series, list[tuple[pd.Timestamp, pd.Timestamp, float, int]]]:
+    """Detect intervals where |Vinst 1| saturates near Vcc (voltage compliance limit)."""
+    if "Vinst 1 (V)" not in df.columns or "Vcc (V)" not in df.columns:
+        return pd.Series(False, index=df.index), []
+
+    v_abs = df["Vinst 1 (V)"].abs()
+    vcc = df["Vcc (V)"]
+    mask = (vcc > 0) & (v_abs >= vlimit_frac * vcc)
+    idx = np.where(mask.to_numpy())[0]
+    if len(idx) == 0:
+        return mask, []
+
+    splits = np.where(np.diff(idx) > merge_gap_pts)[0] + 1
+    regions: list[tuple[pd.Timestamp, pd.Timestamp, float, int]] = []
+    for seg in np.split(idx, splits):
+        t0 = df["Timestamp"].iloc[seg[0]]
+        t1 = df["Timestamp"].iloc[seg[-1]]
+        vcc_med = float(vcc.iloc[seg].median())
+        regions.append((t0, t1, vcc_med, len(seg)))
+    return mask, regions
+
+
 def plot_file(
     csv_path: Path,
     tick_minutes: int = 5,
+    vlimit_frac: float = 0.92,
     save: bool = True,
     out_dir: Path | None = None,
 ) -> plt.Figure:
@@ -45,11 +74,15 @@ def plot_file(
     df = pd.read_csv(csv_path)
     df["Timestamp"] = pd.to_datetime(df["Timestamp"])
     df_valid = df.dropna(subset=["Rinst 1 (Ohm)"])
+    vlim_mask, vlim_regions = detect_vlimit_regions(df, vlimit_frac=vlimit_frac)
 
     fig, ax1 = plt.subplots(figsize=(10, 5), dpi=180)
     ax2 = ax1.twinx()
 
-    c1, c2 = "#1f77b4", "#d62728"
+    c1, c2, c_lim = "#1f77b4", "#d62728", "#ff9800"
+    for t0, t1, _, _ in vlim_regions:
+        ax1.axvspan(t0, t1, color=c_lim, alpha=0.22, zorder=0)
+
     l1, = ax1.plot(
         df_valid["Timestamp"],
         df_valid["Rinst 1 (Ohm)"] / 1e3,
@@ -59,6 +92,18 @@ def plot_file(
         color=c1,
         label=r"$R_{\mathrm{inst}}$ (k$\Omega$)",
     )
+    if vlim_regions:
+        df_sat = df.loc[vlim_mask & df["Rinst 1 (Ohm)"].notna()]
+        ax1.plot(
+            df_sat["Timestamp"],
+            df_sat["Rinst 1 (Ohm)"] / 1e3,
+            linestyle="none",
+            marker=".",
+            ms=2.2,
+            color="#e65100",
+            alpha=0.85,
+            zorder=3,
+        )
     l2, = ax2.plot(
         df["Timestamp"],
         df["I pulso (mA)"],
@@ -89,7 +134,16 @@ def plot_file(
     t_max = df["Timestamp"].max().ceil(f"{tick_minutes}min")
     ax1.set_xlim(t_min, t_max)
 
-    ax1.legend([l1, l2], [l1.get_label(), l2.get_label()], loc="upper left", frameon=True, framealpha=0.9)
+    handles = [l1, l2]
+    labels = [l1.get_label(), l2.get_label()]
+    if vlim_regions:
+        handles.append(Patch(facecolor=c_lim, edgecolor="#e65100", alpha=0.35))
+        labels.append(rf"$V$ limit ($|V| \geq {int(round(vlimit_frac * 100))}\%\,V_{{cc}}$)")
+        print(f"V-limit regions detected in {csv_path.name} ({len(vlim_regions)}):")
+        for t0, t1, vcc_m, n_pts in vlim_regions:
+            print(f"  {t0.strftime('%H:%M:%S')} -> {t1.strftime('%H:%M:%S')} ({n_pts} pts, Vcc≈{vcc_m:.0f} V)")
+
+    ax1.legend(handles, labels, loc="upper left", frameon=True, framealpha=0.9)
 
     fig.tight_layout()
 
@@ -122,6 +176,12 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=5,
         help="Major x-axis tick interval in minutes (default: 5).",
+    )
+    parser.add_argument(
+        "--vlimit-frac",
+        type=float,
+        default=0.92,
+        help="Fraction of Vcc above which |Vinst 1| is flagged as V-limited (default: 0.92).",
     )
     parser.add_argument(
         "--out-dir",
@@ -165,6 +225,7 @@ def main() -> None:
         plot_file(
             path,
             tick_minutes=args.tick_minutes,
+            vlimit_frac=args.vlimit_frac,
             save=not args.no_save,
             out_dir=args.out_dir,
         )
