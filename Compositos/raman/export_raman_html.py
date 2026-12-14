@@ -56,39 +56,56 @@ def _clasificar_serie(ruta: Path) -> Tuple[str, int]:
 def recopilar_datos() -> Dict:
     """Carga y preprocesa todos los espectros experimentales, referencias y tabla de picos."""
     cfg_load = {"rango_espectral": None, "normalizar_por_exposicion": True}
-    cfg_prep = {
+    cfg_prep_base = {
         "activar_despiking": True,
         "despike_umbral_z": 6.0,
         "activar_linea_base": True,
         "metodo_linea_base": "arpls",
-        "als_lam": 1e5,
+        "als_lam": 5e6,
         "activar_suavizado": True,
         "savgol_ventana": 9,
         "savgol_orden": 3,
         "modo_normalizacion": "ninguna",
     }
+    lam_presets = [("1e5", 1e5), ("1e6", 1e6), ("5e6", 5e6), ("1e7", 1e7)]
+    default_lam_key = "5e6"
 
     rutas = rc.ordenar_rutas_serie(DATA_DIR.glob("*.txt"))
     espectros_out = []
     for ruta, nombre in rc.asignar_nombres_unicos(rutas):
         try:
-            esp = rc.cargar_espectro(ruta, cfg_load, nombre_custom=nombre)
-            rc.preprocesar(esp, cfg_prep)
+            esp0 = rc.cargar_espectro(ruta, cfg_load, nombre_custom=nombre)
+            by_lam = {}
+            for lk, lval in lam_presets:
+                esp_l = {
+                    "nombre": esp0["nombre"],
+                    "ruta": esp0["ruta"],
+                    "nu": esp0["nu"].copy(),
+                    "intensidad_cruda": esp0["intensidad_cruda"].copy(),
+                    "unidad_y": esp0["unidad_y"],
+                    "metadatos": dict(esp0["metadatos"]),
+                }
+                rc.preprocesar(esp_l, {**cfg_prep_base, "als_lam": lval})
+                by_lam[lk] = {
+                    "baseline": _round_list(esp_l["linea_base"], 3),
+                    "clean": _round_list(esp_l["intensidad_limpia"], 3),
+                }
         except Exception as exc:
             print(f"[Aviso] Saltando '{ruta.name}': {exc}")
             continue
         serie, wl = _clasificar_serie(ruta)
-        wl_meta = rc.detectar_laser_nm([esp], default_nm=wl)
+        wl_meta = rc.detectar_laser_nm([esp0], default_nm=wl)
         espectros_out.append({
             "name": nombre,
             "file": ruta.name,
             "series": serie,
             "laser": int(wl_meta),
-            "unit": esp["unidad_y"],
-            "nu": _round_list(esp["nu"], 2),
-            "raw": _round_list(esp["intensidad_cruda"], 3),
-            "baseline": _round_list(esp["linea_base"], 3),
-            "clean": _round_list(esp["intensidad_limpia"], 3),
+            "unit": esp0["unidad_y"],
+            "nu": _round_list(esp0["nu"], 2),
+            "raw": _round_list(esp0["intensidad_cruda"], 3),
+            "baseline": by_lam[default_lam_key]["baseline"],
+            "clean": by_lam[default_lam_key]["clean"],
+            "byLam": by_lam,
         })
 
     refs_out = []
@@ -352,6 +369,13 @@ __PLOTLY_SCRIPT_TAG__
         <input type="checkbox" id="chkPrep" checked /> Preprocesar (Despike + arPLS + SG)
       </label>
       <div class="kv">
+        <label for="lamSelect" title="Rigidez de la línea de base arPLS (mayor λ = curva más suave; 5e6 evita abultamiento en 1545 cm⁻¹)">arPLS λ:</label>
+        <select id="lamSelect" title="Rigidez de la línea de base arPLS">
+          <option value="5e6" selected>5e6 (recomendado)</option>
+          <option value="1e7">1e7 (muy rígida)</option>
+          <option value="1e6">1e6 (intermedia)</option>
+          <option value="1e5">1e5 (flexible / ant.)</option>
+        </select>
         <label for="normSelect">Normalización:</label>
         <select id="normSelect">
           <option value="maximo">maximo (0–1)</option>
@@ -364,13 +388,21 @@ __PLOTLY_SCRIPT_TAG__
         <input type="number" id="refPeakCm1" list="refPeakPresets" value="1165" min="200" max="3600" step="5"
                style="display:none;width:100%;" title="Número de onda del pico de referencia (busca el máximo local en ±15 cm⁻¹)" />
         <datalist id="refPeakPresets">
-          <option value="1165" label="1165 (SQ/Q C-H)"></option>
-          <option value="1325" label="1325 (ES polarón)"></option>
-          <option value="1485" label="1485 (C=N / bipolarón)"></option>
-          <option value="1585" label="1585 (Q/SQ C=C)"></option>
-          <option value="1624" label="1624 (Sal B/SQ)"></option>
+          <option value="815" label="815 (ES puente SQ)"></option>
+          <option value="831" label="831 (LS respiración B)"></option>
           <option value="1004" label="1004 (PSS anillo)"></option>
           <option value="1036" label="1036 (PSS SO3-)"></option>
+          <option value="1165" label="1165 (SQ/Q C-H)"></option>
+          <option value="1192" label="1192 (LS B protonado)"></option>
+          <option value="1220" label="1220 (Base C-N amina)"></option>
+          <option value="1256" label="1256 (Sal C-N+)"></option>
+          <option value="1325" label="1325 (ES polarón)"></option>
+          <option value="1400" label="1400 (Fenazina)"></option>
+          <option value="1485" label="1485 (C=N / bipolarón)"></option>
+          <option value="1515" label="1515 (Sal δ(N-H))"></option>
+          <option value="1585" label="1585 (Q/SQ C=C)"></option>
+          <option value="1624" label="1624 (Sal B/SQ)"></option>
+          <option value="1642" label="1642 (Fenazina / H2O)"></option>
         </datalist>
         <label for="laserSelect">Láser (picos):</label>
         <select id="laserSelect">
@@ -410,9 +442,11 @@ __PLOTLY_SCRIPT_TAG__
       <button class="view-btn" data-view="cascada_3x2">Cascada 3×2</button>
       <button class="view-btn" data-view="diferencia">Dif. vs Ref</button>
       <button class="view-btn" data-view="resta_cruzada">Resta cruzada</button>
+      <button class="view-btn" data-view="comparar_picos">Comparar picos</button>
       <button class="view-btn" data-view="referencias">vs Referencias</button>
       <span class="spacer"></span>
-      <button id="btnPin" title="Congela este gráfico a la derecha para comparar en paralelo">Fijar al lado (Pin)</button>
+      <button id="btnPinSnap" title="Congela una foto estática de este gráfico a la derecha">📌 Foto</button>
+      <button id="btnPinLive" title="Abre esta vista a la derecha sincronizada en vivo con tus cambios">🔗 En vivo</button>
       <button id="btnTheme" title="Alternar modo claro / oscuro">🌙 Oscuro</button>
     </div>
 
@@ -426,6 +460,41 @@ __PLOTLY_SCRIPT_TAG__
         Curva referencia (I − I<sub>ref</sub>):
         <select id="diffRefSelect" style="width:auto;min-width:180px;"></select>
       </label>
+      <div id="peakCmpWrap" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;">
+        <label>Preset:
+          <select id="cmpPresetSelect" style="width:auto;">
+            <option value="1325|1485">1325 / 1485 (ES polarón vs bipolarón/imina)</option>
+            <option value="1585|1624">1585 / 1624 (Quinoide Q vs Benzenoide B)</option>
+            <option value="1192|1165">1192 / 1165 (LS reducido vs ES)</option>
+            <option value="1515|1485">1515 / 1485 (Protonación N-H vs imina)</option>
+            <option value="1400|1642">1400 / 1642 (Fenazina vs H2O)</option>
+            <option value="custom">Personalizado</option>
+          </select>
+        </label>
+        <label>Pico A:
+          <input type="number" id="cmpPeakA" list="refPeakPresets" value="1325" min="200" max="3600" step="5" style="width:74px;" />
+        </label>
+        <label>Pico B:
+          <input type="number" id="cmpPeakB" list="refPeakPresets" value="1485" min="200" max="3600" step="5" style="width:74px;" />
+        </label>
+        <label>±:
+          <input type="number" id="cmpTol" value="15" min="2" max="60" step="1" style="width:54px;" title="Semiancho de búsqueda en cm⁻¹" />
+        </label>
+        <label>Métrica:
+          <select id="cmpMetric" style="width:auto;">
+            <option value="altura">Altura máx.</option>
+            <option value="area">Área integrada</option>
+          </select>
+        </label>
+        <label>Modo:
+          <select id="cmpMode" style="width:auto;">
+            <option value="ratio">Cociente A / B</option>
+            <option value="frac">Fracción A / (A+B)</option>
+            <option value="diff">Diferencia A − B</option>
+          </select>
+        </label>
+        <button id="btnExportCmpCsv" title="Descargar tabla CSV con los valores y cocientes">Exportar CSV</button>
+      </div>
       <span class="spacer"></span>
       <label title="Mantiene tu zoom horizontal actual al encender/apagar curvas o cambiar preprocesamiento">
         <input type="checkbox" id="chkLockX" /> Mantener zoom X
@@ -448,8 +517,20 @@ __PLOTLY_SCRIPT_TAG__
 
       <div class="plot-pane pinned-pane" id="pinnedPane">
         <div class="pane-header">
-          <span id="pinnedTitle">Gráfico fijado</span>
-          <button id="btnUnpin" style="padding:2px 7px;font-size:11px;">Cerrar pin ✕</button>
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+            <button id="btnPinnedMode" style="padding:2px 7px;font-size:11px;font-weight:600;flex-shrink:0;" title="Alternar entre foto estática (congelada) y panel en vivo (sincronizado)">🔒 Foto</button>
+            <select id="pinnedViewSelect" style="display:none;width:auto;padding:2px 6px;font-size:11px;">
+              <option value="overlay">Superposición</option>
+              <option value="waterfall">Waterfall</option>
+              <option value="cascada_3x2">Cascada 3×2</option>
+              <option value="diferencia">Dif. vs Ref</option>
+              <option value="resta_cruzada">Resta cruzada</option>
+              <option value="comparar_picos">Comparar picos</option>
+              <option value="referencias">vs Referencias</option>
+            </select>
+            <span id="pinnedTitle">Gráfico fijado</span>
+          </div>
+          <button id="btnUnpin" style="padding:2px 7px;font-size:11px;flex-shrink:0;">Cerrar ✕</button>
         </div>
         <div id="pinnedPlot" class="plot-div"></div>
         <div id="pinnedCrossWrap" class="cross-wrap" style="display:none;">
@@ -641,6 +722,14 @@ function getActiveLaser() {
   return c633 > c532 ? 633 : 532;
 }
 
+function getSpecArrays(spec) {
+  const lamKey = document.getElementById("lamSelect")?.value || "5e6";
+  if (spec.byLam && spec.byLam[lamKey]) {
+    return { clean: spec.byLam[lamKey].clean, baseline: spec.byLam[lamKey].baseline, lamKey };
+  }
+  return { clean: spec.clean, baseline: spec.baseline, lamKey: "custom" };
+}
+
 function getActiveSpectra() {
   const prep = document.getElementById("chkPrep").checked;
   const norm = document.getElementById("normSelect").value;
@@ -649,7 +738,8 @@ function getActiveSpectra() {
     const gi = visibleIndices[k];
     if (!checkedSet.has(gi)) continue;
     const spec = DATA.spectra[gi];
-    const { y, label } = normalizeArray(spec.nu, prep ? spec.clean : spec.raw, norm);
+    const { clean } = getSpecArrays(spec);
+    const { y, label } = normalizeArray(spec.nu, prep ? clean : spec.raw, norm);
     list.push({ gi, spec, y, yLabel: label, color: curveColor(k, visibleIndices.length) });
   }
   return list;
@@ -872,7 +962,11 @@ function initControls() {
   }
 
   document.getElementById("seriesSelect").addEventListener("change", loadSeries);
-  document.getElementById("chkPrep").addEventListener("change", render);
+  document.getElementById("chkPrep").addEventListener("change", () => {
+    document.getElementById("lamSelect").disabled = !document.getElementById("chkPrep").checked;
+    render();
+  });
+  document.getElementById("lamSelect").addEventListener("change", render);
   document.getElementById("normSelect").addEventListener("change", () => {
     const isPico = document.getElementById("normSelect").value === "pico_ref";
     document.getElementById("refPeakLbl").style.display = isPico ? "" : "none";
@@ -887,6 +981,24 @@ function initControls() {
   document.getElementById("chkPeakLabels").addEventListener("change", render);
   document.getElementById("chkPrimaryOnly").addEventListener("change", render);
   document.getElementById("diffRefSelect").addEventListener("change", render);
+  document.getElementById("cmpPresetSelect").addEventListener("change", (e) => {
+    if (e.target.value !== "custom") {
+      const [a, b] = e.target.value.split("|");
+      document.getElementById("cmpPeakA").value = a;
+      document.getElementById("cmpPeakB").value = b;
+      render();
+    }
+  });
+  for (const id of ["cmpPeakA", "cmpPeakB", "cmpTol"]) {
+    document.getElementById(id).addEventListener("input", () => {
+      if (id !== "cmpTol") document.getElementById("cmpPresetSelect").value = "custom";
+      render();
+    });
+    document.getElementById(id).addEventListener("change", render);
+  }
+  document.getElementById("cmpMetric").addEventListener("change", render);
+  document.getElementById("cmpMode").addEventListener("change", render);
+  document.getElementById("btnExportCmpCsv").addEventListener("click", exportPeakComparerCsv);
   document.getElementById("wfSlider").addEventListener("input", (e) => {
     document.getElementById("wfVal").textContent = parseFloat(e.target.value).toFixed(2);
     render();
@@ -919,7 +1031,15 @@ function initControls() {
   });
 
   document.getElementById("btnTheme").addEventListener("click", () => applyDarkMode(!isDark));
-  document.getElementById("btnPin").addEventListener("click", pinCurrentPlot);
+  document.getElementById("btnPinSnap").addEventListener("click", () => pinCurrentPlot("snapshot"));
+  document.getElementById("btnPinLive").addEventListener("click", () => pinCurrentPlot("live"));
+  document.getElementById("btnPinnedMode").addEventListener("click", togglePinnedMode);
+  document.getElementById("pinnedViewSelect").addEventListener("change", (e) => {
+    if (pinnedState && pinnedState.mode === "live") {
+      pinnedState.view = e.target.value;
+      rerenderPinned();
+    }
+  });
   document.getElementById("btnUnpin").addEventListener("click", () => {
     pinnedState = null;
     pinnedCrossMeta = null;
@@ -1054,8 +1174,78 @@ function syncCurveCheckboxes() {
 function updateContextBar() {
   const showWf = ["waterfall", "cascada_3x2", "referencias"].includes(currentView);
   const showDiff = currentView === "diferencia";
+  const showCmp = currentView === "comparar_picos";
   document.getElementById("wfWrap").style.display = showWf ? "inline-flex" : "none";
   document.getElementById("diffRefWrap").style.display = showDiff ? "inline-flex" : "none";
+  document.getElementById("peakCmpWrap").style.display = showCmp ? "inline-flex" : "none";
+}
+
+function measurePeakWindow(nu, y, center, tol) {
+  let maxVal = -Infinity, peakNu = center, area = 0, count = 0;
+  let prevNu = null, prevY = null;
+  for (let i = 0; i < nu.length; i++) {
+    if (Math.abs(nu[i] - center) <= tol) {
+      count++;
+      if (y[i] > maxVal) { maxVal = y[i]; peakNu = nu[i]; }
+      if (prevNu !== null) {
+        area += 0.5 * (Math.max(0, prevY) + Math.max(0, y[i])) * (nu[i] - prevNu);
+      }
+      prevNu = nu[i];
+      prevY = y[i];
+    }
+  }
+  if (count === 0) return { inRange: false, maxVal: NaN, area: NaN, peakNu: NaN };
+  return { inRange: true, maxVal, area, peakNu };
+}
+
+function computePeakComparisonRows() {
+  const active = getActiveSpectra();
+  const pA = parseFloat(document.getElementById("cmpPeakA").value) || 1325;
+  const pB = parseFloat(document.getElementById("cmpPeakB").value) || 1485;
+  const tol = Math.max(2, parseFloat(document.getElementById("cmpTol").value) || 15);
+  const metric = document.getElementById("cmpMetric").value;
+  const rows = active.map(a => {
+    const mA = measurePeakWindow(a.spec.nu, a.y, pA, tol);
+    const mB = measurePeakWindow(a.spec.nu, a.y, pB, tol);
+    const vA = metric === "area" ? mA.area : mA.maxVal;
+    const vB = metric === "area" ? mB.area : mB.maxVal;
+    const ratio = (Number.isFinite(vA) && Number.isFinite(vB) && Math.abs(vB) > 1e-9) ? vA / vB : NaN;
+    const denom = (Number.isFinite(vA) && Number.isFinite(vB)) ? (Math.max(0, vA) + Math.max(0, vB)) : NaN;
+    const frac = (Number.isFinite(denom) && denom > 1e-9) ? Math.max(0, vA) / denom : NaN;
+    const diff = (Number.isFinite(vA) && Number.isFinite(vB)) ? (vA - vB) : NaN;
+    return {
+      name: a.spec.name, color: a.color,
+      mA, mB, vA, vB, ratio, frac, diff
+    };
+  });
+  return { pA, pB, tol, metric, rows };
+}
+
+function exportPeakComparerCsv() {
+  const { pA, pB, tol, rows } = computePeakComparisonRows();
+  if (!rows.length) return;
+  const hdr = [
+    "muestra",
+    `nu_A_${Math.round(pA)}_cm1`, `altura_A_${Math.round(pA)}`, `area_A_${Math.round(pA)}`,
+    `nu_B_${Math.round(pB)}_cm1`, `altura_B_${Math.round(pB)}`, `area_B_${Math.round(pB)}`,
+    "ratio_A_B", "frac_A_AB", "diff_A_B"
+  ];
+  const fmt = v => Number.isFinite(v) ? v.toFixed(5) : "";
+  const lines = [hdr.join(",")];
+  for (const r of rows) {
+    lines.push([
+      `"${r.name.replace(/"/g, '""')}"`,
+      fmt(r.mA.peakNu), fmt(r.mA.maxVal), fmt(r.mA.area),
+      fmt(r.mB.peakNu), fmt(r.mB.maxVal), fmt(r.mB.area),
+      fmt(r.ratio), fmt(r.frac), fmt(r.diff)
+    ].join(","));
+  }
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.download = `comparacion_picos_${Math.round(pA)}_vs_${Math.round(pB)}_pm${Math.round(tol)}.csv`;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 // ========================================================================= Upload extra .txt
@@ -1133,10 +1323,11 @@ function render(resetX = false) {
     const payload = computeCrossPayload();
     crossMeta = drawCrossCanvas(document.getElementById("crossCanvas"), document.getElementById("crossHost"), payload);
     lastPlotSpec = payload
-      ? { kind: "cross", payload, title: `Resta cruzada (${payload.sub.length} curvas)` }
+      ? { kind: "cross", view: "resta_cruzada", payload, title: `Resta cruzada (${payload.sub.length} curvas)` }
       : null;
     document.getElementById("statusInfo").textContent =
       `Vista: Resta cruzada | Curvas activas: ${getActiveSpectra().length}/${visibleIndices.length} | ${(performance.now() - t0).toFixed(0)} ms`;
+    if (pinnedState && pinnedState.mode === "live") rerenderPinned();
     return;
   }
 
@@ -1146,11 +1337,12 @@ function render(resetX = false) {
   const xLock = resetX ? null : getLockedXRange();
   const spec = buildPlotlySpec(currentView, xLock);
   applyThemeToLayout(spec.layout);
-  lastPlotSpec = { kind: "plotly", data: spec.data, layout: spec.layout, title: spec.title };
+  lastPlotSpec = { kind: "plotly", view: currentView, data: spec.data, layout: spec.layout, title: spec.title };
   Plotly.react("mainPlot", spec.data, spec.layout, PLOT_CFG);
 
   document.getElementById("statusInfo").textContent =
     `Vista: ${currentView} | Curvas activas: ${getActiveSpectra().length}/${visibleIndices.length} | Láser: ${getActiveLaser()} nm | ${(performance.now() - t0).toFixed(0)} ms`;
+  if (pinnedState && pinnedState.mode === "live") rerenderPinned();
 }
 
 function buildPlotlySpec(view, xLock) {
@@ -1344,7 +1536,8 @@ function buildPlotlySpec(view, xLock) {
     const refGi = Number(document.getElementById("diffRefSelect").value);
     const refSpec = DATA.spectra[refGi] || active[0].spec;
     const norm = document.getElementById("normSelect").value;
-    const yRef = normalizeArray(refSpec.nu, prepOn ? refSpec.clean : refSpec.raw, norm).y;
+    const { clean: refClean } = getSpecArrays(refSpec);
+    const yRef = normalizeArray(refSpec.nu, prepOn ? refClean : refSpec.raw, norm).y;
 
     const cLo = Math.max(nuLo, refSpec.nu[0]);
     const cHi = Math.min(nuHi, refSpec.nu[refSpec.nu.length - 1]);
@@ -1442,6 +1635,87 @@ function buildPlotlySpec(view, xLock) {
         xaxis: { title: "Desplazamiento Raman (cm⁻¹)", range: xLock || [xLo, xHi + 0.34 * (xHi - xLo)], showgrid: true },
         yaxis: { title: "Intensidad normalizada (apilada)", showticklabels: false, range: [-0.15, yLimHi], showgrid: false },
         shapes, annotations: annotations.concat(textAnn), hovermode: "closest"
+      }
+    };
+  }
+
+  if (view === "comparar_picos") {
+    const { pA, pB, tol, metric, rows } = computePeakComparisonRows();
+    const mode = document.getElementById("cmpMode").value;
+    const names = rows.map(r => r.name);
+    const yTop = rows.map(r => mode === "frac" ? r.frac : (mode === "diff" ? r.diff : r.ratio));
+    const yTopText = yTop.map(v => Number.isFinite(v) ? v.toFixed(2) : "N/A");
+    const metricLbl = metric === "area" ? "Área" : "Altura";
+    const modeLbl = mode === "frac"
+      ? `Fracción ${Math.round(pA)} / (${Math.round(pA)} + ${Math.round(pB)})`
+      : (mode === "diff" ? `Diferencia ${Math.round(pA)} − ${Math.round(pB)}` : `Cociente ${Math.round(pA)} / ${Math.round(pB)}`);
+    const refVal = mode === "frac" ? 0.5 : (mode === "diff" ? 0.0 : 1.0);
+
+    const hoverTop = rows.map(r =>
+      `<b>${r.name}</b><br>` +
+      `Pico A (${Math.round(pA)}±${tol}): ν̃=${Number.isFinite(r.mA.peakNu) ? r.mA.peakNu.toFixed(1) : "—"} cm⁻¹, ${metricLbl}=${Number.isFinite(r.vA) ? r.vA.toFixed(4) : "—"}<br>` +
+      `Pico B (${Math.round(pB)}±${tol}): ν̃=${Number.isFinite(r.mB.peakNu) ? r.mB.peakNu.toFixed(1) : "—"} cm⁻¹, ${metricLbl}=${Number.isFinite(r.vB) ? r.vB.toFixed(4) : "—"}<br>` +
+      `A/B = ${Number.isFinite(r.ratio) ? r.ratio.toFixed(3) : "—"} | A/(A+B) = ${Number.isFinite(r.frac) ? r.frac.toFixed(3) : "—"}`
+    );
+
+    const shortMode = mode === "frac"
+      ? `${Math.round(pA)}/(${Math.round(pA)}+${Math.round(pB)})`
+      : (mode === "diff" ? `${Math.round(pA)}−${Math.round(pB)}` : `${Math.round(pA)}/${Math.round(pB)}`);
+    const finiteTop = yTop.filter(Number.isFinite);
+    const yTopMin = finiteTop.length ? Math.min(refVal, ...finiteTop) : refVal - 0.5;
+    const yTopMax = finiteTop.length ? Math.max(refVal, ...finiteTop) : refVal + 0.5;
+    const yTopSpan = Math.max(yTopMax - yTopMin, 0.2);
+
+    const colA = isDark ? "#4EA8DE" : "#1f77b4";
+    const colB = isDark ? "#FF8C42" : "#d62728";
+    const traces = [
+      {
+        x: names, y: yTop, xaxis: "x", yaxis: "y",
+        type: "scatter", mode: "lines+markers+text",
+        name: shortMode,
+        text: yTopText, textposition: "top center",
+        textfont: { size: 9.5, color: tc.text },
+        line: { color: isDark ? "#3fb950" : "#2ca02c", width: 2.0 },
+        marker: { size: 8, color: rows.map(r => r.color), line: { width: 1, color: tc.paper } },
+        hovertext: hoverTop, hovertemplate: "%{hovertext}<extra></extra>"
+      },
+      {
+        x: names, y: rows.map(r => r.vA), xaxis: "x2", yaxis: "y2",
+        type: "bar", name: `Pico A (${Math.round(pA)})`,
+        marker: { color: colA },
+        customdata: rows.map(r => Number.isFinite(r.mA.peakNu) ? r.mA.peakNu.toFixed(1) : "—"),
+        hovertemplate: `<b>%{x}</b><br>Pico A (${Math.round(pA)}±${tol} cm⁻¹)<br>Máx en ν̃ = %{customdata} cm⁻¹<br>${metricLbl} = %{y:.4g}<extra></extra>`
+      },
+      {
+        x: names, y: rows.map(r => r.vB), xaxis: "x2", yaxis: "y2",
+        type: "bar", name: `Pico B (${Math.round(pB)})`,
+        marker: { color: colB },
+        customdata: rows.map(r => Number.isFinite(r.mB.peakNu) ? r.mB.peakNu.toFixed(1) : "—"),
+        hovertemplate: `<b>%{x}</b><br>Pico B (${Math.round(pB)}±${tol} cm⁻¹)<br>Máx en ν̃ = %{customdata} cm⁻¹<br>${metricLbl} = %{y:.4g}<extra></extra>`
+      }
+    ];
+
+    const title = `Comparación de picos: ${Math.round(pA)} vs ${Math.round(pB)} cm⁻¹ (±${tol}, ${metricLbl}) — ${wl} nm`;
+    return {
+      title,
+      data: traces,
+      layout: {
+        title: { text: title, font: { size: 12 }, x: 0.01, xanchor: "left", y: 0.975, yref: "container" },
+        margin: { l: 58, r: 16, t: 78, b: 108 },
+        barmode: "group",
+        xaxis: { domain: [0, 1], anchor: "y", showticklabels: false, showgrid: true },
+        yaxis: {
+          domain: [0.55, 0.96], anchor: "x", title: modeLbl, showgrid: true,
+          range: [yTopMin - 0.14 * yTopSpan, yTopMax + 0.24 * yTopSpan]
+        },
+        xaxis2: { domain: [0, 1], anchor: "y2", matches: "x", tickangle: -30, tickfont: { size: 9.5 }, showgrid: true },
+        yaxis2: { domain: [0.06, 0.45], anchor: "x2", title: `${metricLbl} individual`, showgrid: true },
+        legend: { orientation: "h", x: 0, xanchor: "left", y: 1.02, yanchor: "bottom", font: { size: 10 }, bgcolor: "rgba(0,0,0,0)" },
+        shapes: [{
+          type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: refVal, y1: refVal,
+          line: { color: tc.zeroLine, width: 1, dash: "dash" }
+        }],
+        hovermode: "closest"
       }
     };
   }
@@ -1632,32 +1906,102 @@ function onCrossCanvasClick(ev, meta) {
 }
 
 // ========================================================================= Pin & Modals
-function pinCurrentPlot() {
-  if (!lastPlotSpec) return;
+function syncPinnedHeaderUI() {
+  if (!pinnedState) return;
+  const isLive = pinnedState.mode === "live";
+  const btnMode = document.getElementById("btnPinnedMode");
+  const viewSel = document.getElementById("pinnedViewSelect");
+  const titleEl = document.getElementById("pinnedTitle");
+  btnMode.textContent = isLive ? "🔄 En vivo" : "🔒 Foto";
+  btnMode.style.borderColor = isLive ? "var(--accent)" : "var(--border)";
+  btnMode.style.color = isLive ? "var(--accent)" : "var(--text)";
+  viewSel.style.display = isLive ? "" : "none";
+  if (isLive) viewSel.value = pinnedState.view || "overlay";
+  titleEl.textContent = isLive ? "(sincronizado)" : `Foto: ${pinnedState.title}`;
+}
+
+function pinCurrentPlot(mode = "snapshot") {
+  if (!lastPlotSpec && mode === "snapshot") return;
   const pane = document.getElementById("pinnedPane");
   pane.classList.add("visible");
-  document.getElementById("pinnedTitle").textContent = `Fijado: ${lastPlotSpec.title}`;
+  const viewName = (lastPlotSpec && lastPlotSpec.view) || currentView;
 
-  if (lastPlotSpec.kind === "cross") {
-    pinnedState = { kind: "cross", payload: lastPlotSpec.payload, title: lastPlotSpec.title };
+  if (mode === "live") {
+    pinnedState = { mode: "live", view: viewName, kind: viewName === "resta_cruzada" ? "cross" : "plotly", title: "" };
+  } else if (lastPlotSpec.kind === "cross") {
+    pinnedState = { mode: "snapshot", view: viewName, kind: "cross", payload: lastPlotSpec.payload, title: lastPlotSpec.title };
   } else {
     pinnedState = {
+      mode: "snapshot",
+      view: viewName,
       kind: "plotly",
       data: JSON.parse(JSON.stringify(lastPlotSpec.data)),
       layout: JSON.parse(JSON.stringify(lastPlotSpec.layout)),
       title: lastPlotSpec.title
     };
   }
+  syncPinnedHeaderUI();
   setTimeout(() => {
     rerenderPinned();
     handleLayoutResize();
   }, 50);
 }
 
+function togglePinnedMode() {
+  if (!pinnedState) return;
+  if (pinnedState.mode === "live") {
+    // Congelar el estado actual del panel derecho como foto estática
+    const v = pinnedState.view || "overlay";
+    if (v === "resta_cruzada") {
+      const payload = computeCrossPayload();
+      pinnedState = { mode: "snapshot", view: v, kind: "cross", payload, title: payload ? `Resta cruzada (${payload.sub.length} curvas)` : "Resta cruzada" };
+    } else {
+      const spec = buildPlotlySpec(v, null);
+      applyThemeToLayout(spec.layout);
+      pinnedState = {
+        mode: "snapshot", view: v, kind: "plotly",
+        data: JSON.parse(JSON.stringify(spec.data)),
+        layout: JSON.parse(JSON.stringify(spec.layout)),
+        title: spec.title
+      };
+    }
+  } else {
+    // Volver a modo en vivo con la misma vista que se había fijado
+    const v = pinnedState.view || "overlay";
+    pinnedState = { mode: "live", view: v, kind: v === "resta_cruzada" ? "cross" : "plotly", title: "" };
+  }
+  syncPinnedHeaderUI();
+  rerenderPinned();
+}
+
 function rerenderPinned() {
   if (!pinnedState || !document.getElementById("pinnedPane").classList.contains("visible")) return;
   const pPlot = document.getElementById("pinnedPlot");
   const pCross = document.getElementById("pinnedCrossWrap");
+
+  if (pinnedState.mode === "live") {
+    const v = pinnedState.view || "overlay";
+    if (v === "resta_cruzada") {
+      pPlot.style.display = "none";
+      pCross.style.display = "flex";
+      const payload = computeCrossPayload();
+      pinnedState.kind = "cross";
+      pinnedCrossMeta = drawCrossCanvas(
+        document.getElementById("pinnedCrossCanvas"),
+        document.getElementById("pinnedCrossHost"),
+        payload
+      );
+    } else {
+      pPlot.style.display = "block";
+      pCross.style.display = "none";
+      const spec = buildPlotlySpec(v, null);
+      applyThemeToLayout(spec.layout);
+      pinnedState.kind = "plotly";
+      Plotly.react("pinnedPlot", spec.data, spec.layout, PLOT_CFG);
+    }
+    return;
+  }
+
   if (pinnedState.kind === "cross") {
     pPlot.style.display = "none";
     pCross.style.display = "flex";
@@ -1681,7 +2025,8 @@ function openSingleCurveModal(gi) {
   const wl = getActiveLaser();
   const prepOn = document.getElementById("chkPrep").checked;
   const norm = document.getElementById("normSelect").value;
-  const { y: yProc, label: yLab } = normalizeArray(sp.nu, prepOn ? sp.clean : sp.raw, norm);
+  const { clean: spClean, baseline: spBaseline, lamKey } = getSpecArrays(sp);
+  const { y: yProc, label: yLab } = normalizeArray(sp.nu, prepOn ? spClean : sp.raw, norm);
   const showLabels = document.getElementById("chkPeakLabels").checked;
   const peaks = getFilteredPeaks(wl, sp.nu[0], sp.nu[sp.nu.length - 1]);
   const { shapes, annotations } = buildPeakShapesAndAnnotations(peaks, {
@@ -1695,7 +2040,7 @@ function openSingleCurveModal(gi) {
 
   const traces = [
     { x: sp.nu, y: sp.raw, xaxis: "x", yaxis: "y", type: "scatter", mode: "lines", name: "Crudo", line: { color: "#4ea8de", width: 1.5 } },
-    { x: sp.nu, y: sp.baseline, xaxis: "x", yaxis: "y", type: "scatter", mode: "lines", name: "Línea de base (arPLS)", line: { color: "#ff8c42", width: 1.5, dash: "dash" } },
+    { x: sp.nu, y: spBaseline, xaxis: "x", yaxis: "y", type: "scatter", mode: "lines", name: `Línea de base (arPLS λ=${lamKey})`, line: { color: "#ff8c42", width: 1.5, dash: "dash" } },
     { x: sp.nu, y: yProc, xaxis: "x2", yaxis: "y2", type: "scatter", mode: "lines", name: "Procesado", line: { color: tc.text, width: 1.6 } }
   ];
   const layout = applyThemeToLayout({
@@ -1733,7 +2078,11 @@ function handleLayoutResize() {
   }
   if (document.getElementById("pinnedPane").classList.contains("visible")) {
     if (pinnedState && pinnedState.kind === "cross") {
-      pinnedCrossMeta = drawCrossCanvas(document.getElementById("pinnedCrossCanvas"), document.getElementById("pinnedCrossHost"), pinnedState.payload);
+      if (pinnedState.mode === "live") {
+        rerenderPinned();
+      } else {
+        pinnedCrossMeta = drawCrossCanvas(document.getElementById("pinnedCrossCanvas"), document.getElementById("pinnedCrossHost"), pinnedState.payload);
+      }
     } else {
       Plotly.Plots.resize("pinnedPlot");
     }

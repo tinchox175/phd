@@ -171,7 +171,7 @@ CONFIG = {
     "despike_umbral_z": 6.0,
     "activar_linea_base": PREPROCESAR,
     "metodo_linea_base": "arpls",           # "arpls", "als", "modpoly"
-    "als_lam": 1e5,
+    "als_lam": 5e6,
     "activar_suavizado": PREPROCESAR,
     "savgol_ventana": 9,
     "savgol_orden": 3,

@@ -367,7 +367,7 @@ def _dtd(n: int) -> sparse.csc_matrix:
 
 
 def linea_base(nu: np.ndarray, y: np.ndarray, metodo: str = "arpls",
-               lam: float = 1e5, p: float = 0.01, orden: int = 4) -> np.ndarray:
+               lam: float = 5e6, p: float = 0.01, orden: int = 4) -> np.ndarray:
     n = len(y)
     m = metodo.lower()
     if m == "modpoly":
@@ -441,7 +441,7 @@ def preprocesar(esp: Dict, cfg: Dict) -> Dict:
     if cfg.get("activar_linea_base", True):
         bl = linea_base(
             nu, y_dsp, cfg.get("metodo_linea_base", "arpls"),
-            cfg.get("als_lam", 1e5), cfg.get("als_p", 0.01), cfg.get("modpoly_orden", 4),
+            cfg.get("als_lam", 5e6), cfg.get("als_p", 0.01), cfg.get("modpoly_orden", 4),
         )
         y_sbl = y_dsp - bl
     else:
