@@ -1,0 +1,5 @@
+# Registro de Mediciones — Carpeta: /home/martin/LBT/phd/Iridatos/I-V/151226
+# Creado: 2026-12-15 20:21:07
+# Formato: [Timestamp] | Archivo | Tipo | Descripcion
+--------------------------------------------------------------------------------
+[2026-12-15 20:22:53] | IV X7 +-1mA nobias 4W medicion_20261215_202208.csv | I-V K224 | IV exploratoria de baja I para X7 4W (semivirgen) T ambiente

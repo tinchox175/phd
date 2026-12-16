@@ -415,6 +415,8 @@ __PLOTLY_SCRIPT_TAG__
           <option value="contrast">Alto contraste</option>
           <option value="viridis">Viridis (gradiente)</option>
         </select>
+        <label for="fontScaleSlider" title="Escala el tamaño de todas las fuentes de los gráficos (ejes, leyendas, títulos y números de picos)">Fuente (<span id="fontScaleVal">1.00×</span>):</label>
+        <input type="range" id="fontScaleSlider" min="0.70" max="1.80" step="0.05" value="1.00" style="width:100%;" />
       </div>
     </div>
 
@@ -462,23 +464,45 @@ __PLOTLY_SCRIPT_TAG__
       </label>
       <div id="peakCmpWrap" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;">
         <label>Preset:
-          <select id="cmpPresetSelect" style="width:auto;">
-            <option value="1325|1485">1325 / 1485 (ES polarón vs bipolarón/imina)</option>
-            <option value="1585|1624">1585 / 1624 (Quinoide Q vs Benzenoide B)</option>
-            <option value="1192|1165">1192 / 1165 (LS reducido vs ES)</option>
-            <option value="1515|1485">1515 / 1485 (Protonación N-H vs imina)</option>
-            <option value="1400|1642">1400 / 1642 (Fenazina vs H2O)</option>
+          <select id="cmpPresetSelect" style="width:auto;max-width:340px;">
+            <optgroup label="ES vs LS (Reducción — usar 532 nm)">
+              <option value="1192|1165|ratio|8" selected>★ 1192 / 1165 — LS vs ES (modo 9a B/SQ)</option>
+              <option value="1325|1624|ratio|12">1325 / 1624 — Polarón ES vs B protonado</option>
+              <option value="831|815|ratio|7">831 / 815 — Respiración LS vs puente ES</option>
+              <option value="1624|1585|ratio|10">1624 / 1585 — Benzenoide vs Quinoide</option>
+            </optgroup>
+            <optgroup label="ES vs PS (Oxidación — 532 y 633 nm)">
+              <option value="1485|1325|ratio|12">★ 1485 / 1325 — Bipolarón vs Polarón (Bernard)</option>
+              <option value="1515|1325|ratio|10">1515 / 1325 — δ(N-H) protonado vs Polarón</option>
+              <option value="1583|1624|ratio|9">1583 / 1624 — Quinoide vs Benzenoide (8a)</option>
+              <option value="751|815|ratio|10">751 / 815 — Imina PS vs puente ES (gatekeeper)</option>
+              <option value="1375|1325|ratio|10">1375 / 1325 — Polarón local. L+• vs deloc. D+•</option>
+            </optgroup>
+            <optgroup label="3 Estados (LS / ES / PS)">
+              <option value="1325|1585|ratio|12">1325 / 1585 — Dominancia ES (cae en LS y PS)</option>
+              <option value="1485|1585|ratio|10">1485 / 1585 — Monotónico LS &lt; ES &lt; PS</option>
+            </optgroup>
+            <optgroup label="Base vs Sal (Protonación)">
+              <option value="1256|1220|frac|8">★ 1256 / (1256+1220) — Fracción Sal (C-N+ vs C-N)</option>
+              <option value="1515|1485|ratio|9">1515 / 1485 — δ(N-H) Sal vs imina</option>
+              <option value="1455|1325|ratio|12">1455 / 1325 — Base EB vs ES a 633 nm (Lindfors)</option>
+              <option value="880|815|ratio|10">880 / 815 — Deformación ácida Sal</option>
+            </optgroup>
+            <optgroup label="Guardrail (Daño láser / Fenazina / H2O)">
+              <option value="1400|1642|ratio|10">1400 / 1642 — Fenazina vs H2O</option>
+              <option value="1600|1165|ratio|10">1600 / 1165 — PSS / fotodegradación vs PANI</option>
+            </optgroup>
             <option value="custom">Personalizado</option>
           </select>
         </label>
         <label>Pico A:
-          <input type="number" id="cmpPeakA" list="refPeakPresets" value="1325" min="200" max="3600" step="5" style="width:74px;" />
+          <input type="number" id="cmpPeakA" list="refPeakPresets" value="1192" min="200" max="3600" step="5" style="width:74px;" />
         </label>
         <label>Pico B:
-          <input type="number" id="cmpPeakB" list="refPeakPresets" value="1485" min="200" max="3600" step="5" style="width:74px;" />
+          <input type="number" id="cmpPeakB" list="refPeakPresets" value="1165" min="200" max="3600" step="5" style="width:74px;" />
         </label>
         <label>±:
-          <input type="number" id="cmpTol" value="15" min="2" max="60" step="1" style="width:54px;" title="Semiancho de búsqueda en cm⁻¹" />
+          <input type="number" id="cmpTol" value="8" min="2" max="60" step="1" style="width:54px;" title="Semiancho de búsqueda en cm⁻¹" />
         </label>
         <label>Métrica:
           <select id="cmpMetric" style="width:auto;">
@@ -779,6 +803,16 @@ function _shortSpecies(sp) {
   return sp;
 }
 
+function getFontScale() {
+  const el = document.getElementById("fontScaleSlider");
+  const v = el ? parseFloat(el.value) : 1.0;
+  return Number.isFinite(v) ? v : 1.0;
+}
+
+function fs(basePx) {
+  return Math.round(basePx * getFontScale() * 10) / 10;
+}
+
 function buildPeakShapesAndAnnotations(peaks, {
   xref = "x", yrefLine = "paper", yLine0 = 0, yLine1 = 0.81,
   yrefText = "paper", yText = 0.825, showLabels = true, minSpacing = 14
@@ -794,20 +828,23 @@ function buildPeakShapesAndAnnotations(peaks, {
     shapes.push({
       type: "line", xref, yref: yrefLine,
       x0: p.pos, x1: p.pos, y0: yLine0, y1: yLine1,
-      line: { color: col, width: isPrim ? 1.5 : (isSec ? 0.85 : 1.05), dash: isSec ? "dot" : "dash" },
-      opacity: isPrim ? 0.85 : (isSec ? 0.40 : 0.62),
+      line: { color: col, width: isPrim ? 1.8 : (isSec ? 1.05 : 1.3), dash: isSec ? "dot" : "dash" },
+      opacity: isPrim ? 0.88 : (isSec ? 0.45 : 0.68),
       layer: "below"
     });
   }
 
   if (showLabels && peaks.length) {
-    // Agrupar picos cercanos (sin descartar ninguno) para apilar sus etiquetas verticalmente
-    const clusterTol = Math.min(14, Math.max(8, minSpacing * 0.65));
+    // Agrupar picos cercanos escalando la tolerancia con el tamaño de fuente para evitar superposiciones
+    const fsc = getFontScale();
+    const xLock = getLockedXRange();
+    const zoomFactor = xLock ? Math.max(0.25, Math.min(1.5, (xLock[1] - xLock[0]) / 1600)) : 1.0;
+    const clusterTol = Math.max(6, Math.round(Math.max(18, minSpacing) * fsc * zoomFactor));
     const ordered = peaks.slice().sort((a, b) => a.pos - b.pos);
     const clusters = [];
     for (const p of ordered) {
       const last = clusters[clusters.length - 1];
-      if (last && (p.pos - last[last.length - 1].pos) <= clusterTol) {
+      if (last && (p.pos - last[last.length - 1].pos) <= clusterTol && (p.pos - last[0].pos) <= clusterTol * 1.6) {
         last.push(p);
       } else {
         clusters.push([p]);
@@ -853,7 +890,7 @@ function buildPeakShapesAndAnnotations(peaks, {
         text: textHtml,
         textangle: -90, showarrow: false, xanchor: "center", yanchor: "bottom",
         bgcolor: tc.annBg,
-        font: { size: grp.length === 1 ? (grp[0].isUnique ? 10 : 9) : 8.5 },
+        font: { size: fs(grp.length === 1 ? (grp[0].isUnique ? 13 : 12) : 11) },
         hovertext: hoverHtml
       });
     }
@@ -865,11 +902,18 @@ function applyThemeToLayout(layout) {
   const tc = themeColors();
   layout.paper_bgcolor = tc.paper;
   layout.plot_bgcolor = tc.plot;
-  layout.font = { ...(layout.font || {}), color: tc.text };
+  layout.font = { size: fs(14), ...(layout.font || {}), color: tc.text };
   for (const k of Object.keys(layout)) {
     if (k.startsWith("xaxis") || k.startsWith("yaxis")) {
+      const ax = { ...layout[k] };
+      if (typeof ax.title === "string") {
+        ax.title = { text: ax.title, font: { size: fs(15) } };
+      } else if (ax.title && typeof ax.title === "object") {
+        ax.title = { ...ax.title, font: { size: fs(15), ...(ax.title.font || {}) } };
+      }
+      ax.tickfont = { size: fs(13), ...(ax.tickfont || {}) };
       layout[k] = {
-        ...layout[k],
+        ...ax,
         gridcolor: tc.grid,
         zerolinecolor: tc.grid,
         linecolor: tc.cellBorder
@@ -977,15 +1021,21 @@ function initControls() {
   document.getElementById("refPeakCm1").addEventListener("input", render);
   document.getElementById("laserSelect").addEventListener("change", render);
   document.getElementById("paletteSelect").addEventListener("change", () => { updateSwatches(); render(); });
+  document.getElementById("fontScaleSlider").addEventListener("input", (e) => {
+    document.getElementById("fontScaleVal").textContent = parseFloat(e.target.value).toFixed(2) + "×";
+    render();
+  });
   document.getElementById("chkPeaksOn").addEventListener("change", render);
   document.getElementById("chkPeakLabels").addEventListener("change", render);
   document.getElementById("chkPrimaryOnly").addEventListener("change", render);
   document.getElementById("diffRefSelect").addEventListener("change", render);
   document.getElementById("cmpPresetSelect").addEventListener("change", (e) => {
     if (e.target.value !== "custom") {
-      const [a, b] = e.target.value.split("|");
+      const [a, b, mode, tol] = e.target.value.split("|");
       document.getElementById("cmpPeakA").value = a;
       document.getElementById("cmpPeakB").value = b;
+      if (mode) document.getElementById("cmpMode").value = mode;
+      if (tol) document.getElementById("cmpTol").value = tol;
       render();
     }
   });
@@ -1370,24 +1420,31 @@ function buildPlotlySpec(view, xLock) {
     if (a.spec.nu[a.spec.nu.length - 1] > nuHi) nuHi = a.spec.nu[a.spec.nu.length - 1];
   }
 
+  const fsc = getFontScale();
+  const extraTop = Math.max(0, (fsc - 1.0) * 0.14);
+  const mL = Math.round(72 * (0.7 + 0.3 * fsc));
+  const mT = Math.round(48 * (0.7 + 0.3 * fsc));
+  const mB = Math.round(112 * (0.7 + 0.3 * fsc));
+
   // Leyenda horizontal abajo para que nunca aplaste el ancho del gráfico (ni siquiera en modo Pin)
   const bottomLegend = {
     orientation: "h",
     x: 0, xanchor: "left",
-    y: -0.15, yanchor: "top",
-    font: { size: 10.5 },
+    y: -0.17 - Math.max(0, (fsc - 1.0) * 0.05), yanchor: "top",
+    font: { size: fs(13) },
     bgcolor: "rgba(0,0,0,0)"
   };
 
   if (view === "overlay") {
     const traces = active.map(a => ({
       x: a.spec.nu, y: a.y, type: "scatter", mode: "lines",
-      name: a.spec.name, line: { color: a.color, width: 1.7 },
+      name: a.spec.name, line: { color: a.color, width: 1.9 },
       hovertemplate: `<b>${a.spec.name}</b><br>ν̃ = %{x:.1f} cm⁻¹<br>I = %{y:.4g}<extra></extra>`
     }));
     const peaks = getFilteredPeaks(wl, nuLo, nuHi);
     const { shapes, annotations } = buildPeakShapesAndAnnotations(peaks, {
-      yLine0: 0, yLine1: showLabels ? 0.84 : 1.0, yText: 0.855, showLabels
+      yLine0: 0, yLine1: showLabels ? Math.max(0.68, 0.79 - extraTop) : 1.0,
+      yText: Math.max(0.695, 0.805 - extraTop), showLabels
     });
     let yMin = Infinity, yMax = -Infinity;
     for (const a of active) for (const v of a.y) { if (v < yMin) yMin = v; if (v > yMax) yMax = v; }
@@ -1397,10 +1454,10 @@ function buildPlotlySpec(view, xLock) {
       title,
       data: traces,
       layout: {
-        title: { text: title, font: { size: 13.5 } },
-        margin: { l: 58, r: 16, t: 42, b: 92 },
+        title: { text: title, font: { size: fs(17) } },
+        margin: { l: mL, r: 18, t: mT, b: mB },
         xaxis: { title: "Desplazamiento Raman (cm⁻¹)", range: xLock || [nuLo, nuHi], showgrid: true },
-        yaxis: { title: active[0].yLabel, range: [yMin - 0.06 * span, yMin + (showLabels ? 1.24 : 1.06) * span], showgrid: true },
+        yaxis: { title: active[0].yLabel, range: [yMin - 0.06 * span, yMin + (showLabels ? (1.32 + extraTop * 1.6) : 1.06) * span], showgrid: true },
         legend: bottomLegend,
         shapes, annotations, hovermode: "closest"
       }
@@ -1421,17 +1478,17 @@ function buildPlotlySpec(view, xLock) {
       const off = k * step;
       traces.push({
         x: a.spec.nu, y: a.y.map(v => v + off), type: "scatter", mode: "lines",
-        name: a.spec.name, line: { color: a.color, width: 1.6 }, showlegend: false,
+        name: a.spec.name, line: { color: a.color, width: 1.8 }, showlegend: false,
         hovertemplate: `<b>${a.spec.name}</b><br>ν̃ = %{x:.1f} cm⁻¹<extra></extra>`
       });
       textAnn.push({
         x: nuHi + 14, y: a.y[a.y.length - 1] + off, xref: "x", yref: "y",
         text: a.spec.name, showarrow: false, xanchor: "left", yanchor: "middle",
-        font: { size: 10, color: a.color }
+        font: { size: fs(13), color: a.color }
       });
     });
     const yDataTop = active.length * step + 0.15 * amp;
-    const yLimHi = showLabels ? yDataTop * 1.18 + 0.45 * amp : yDataTop + 0.25 * amp;
+    const yLimHi = showLabels ? yDataTop * (1.24 + extraTop) + 0.55 * amp * fsc : yDataTop + 0.25 * amp;
     const peaks = getFilteredPeaks(wl, nuLo, nuHi);
     const { shapes, annotations } = buildPeakShapesAndAnnotations(peaks, {
       yrefLine: "y", yLine0: -0.15 * amp, yLine1: yDataTop - 0.06 * amp,
@@ -1442,9 +1499,9 @@ function buildPlotlySpec(view, xLock) {
       title,
       data: traces,
       layout: {
-        title: { text: title, font: { size: 13.5 } },
-        margin: { l: 42, r: 16, t: 42, b: 48 },
-        xaxis: { title: "Desplazamiento Raman (cm⁻¹)", range: xLock || [nuLo, nuHi + 0.28 * (nuHi - nuLo)], showgrid: true },
+        title: { text: title, font: { size: fs(17) } },
+        margin: { l: Math.round(52 * (0.7 + 0.3 * fsc)), r: 18, t: mT, b: Math.round(58 * (0.7 + 0.3 * fsc)) },
+        xaxis: { title: "Desplazamiento Raman (cm⁻¹)", range: xLock || [nuLo, nuHi + (0.34 * fsc) * (nuHi - nuLo)], showgrid: true },
         yaxis: { title: `${active[0].yLabel} (apilado)`, showticklabels: false, range: [-0.15 * amp, yLimHi], showgrid: false },
         shapes, annotations: annotations.concat(textAnn), hovermode: "closest"
       }
@@ -1462,12 +1519,12 @@ function buildPlotlySpec(view, xLock) {
     ];
     const traces = [], allShapes = [], allAnns = [];
     const yDataTop = active.length * wfStep + 0.18;
-    const yLimHi = yDataTop * 1.32 + 0.55;
-    const xRange = xLock || [nuLo, nuHi + 0.34 * (nuHi - nuLo)];
+    const yLimHi = yDataTop * (1.40 + extraTop) + 0.70 * fsc;
+    const xRange = xLock || [nuLo, nuHi + (0.40 * fsc) * (nuHi - nuLo)];
 
     const layout = {
-      title: { text: `Cascada por forma PANI (${wl} nm) — (*) marcador primario diagnóstico`, font: { size: 13 } },
-      margin: { l: 34, r: 14, t: 46, b: 42 },
+      title: { text: `Cascada por forma PANI (${wl} nm) — (*) marcador primario diagnóstico`, font: { size: fs(16) } },
+      margin: { l: 38, r: 16, t: Math.round(54 * (0.7 + 0.3 * fsc)), b: Math.round(54 * (0.7 + 0.3 * fsc)) },
       showlegend: false, hovermode: "closest"
     };
 
@@ -1484,7 +1541,8 @@ function buildPlotlySpec(view, xLock) {
         domain: colDomains[c], anchor: yId, range: xRange,
         matches: idx === 0 ? undefined : "x",
         showticklabels: r === 2,
-        title: r === 2 ? { text: "Desplazamiento Raman (cm⁻¹)", font: { size: 11 } } : undefined,
+        title: r === 2 ? { text: "Desplazamiento Raman (cm⁻¹)", font: { size: fs(13.5) } } : undefined,
+        tickfont: { size: fs(12) },
         showgrid: true
       };
       layout["yaxis" + axNum] = {
@@ -1497,7 +1555,7 @@ function buildPlotlySpec(view, xLock) {
         y: rowDomains[r][1] + 0.006,
         xref: "paper", yref: "paper",
         text: `<b>${tit}</b>`, showarrow: false, xanchor: "center", yanchor: "bottom",
-        font: { size: 11.5, color: colForm }
+        font: { size: fs(14), color: colForm }
       });
 
       active.forEach((a, k) => {
@@ -1508,13 +1566,13 @@ function buildPlotlySpec(view, xLock) {
         traces.push({
           x: a.spec.nu, y: a.y.map(v => v * inv + off),
           xaxis: xId, yaxis: yId, type: "scatter", mode: "lines",
-          line: { color: a.color, width: 1.3 }, name: a.spec.name,
+          line: { color: a.color, width: 1.5 }, name: a.spec.name,
           hovertemplate: `<b>${a.spec.name}</b><br>ν̃ = %{x:.1f} cm⁻¹<extra></extra>`
         });
         allAnns.push({
           x: nuHi + 10, y: off + 0.35, xref: xId, yref: yId,
           text: a.spec.name, showarrow: false, xanchor: "left", yanchor: "middle",
-          font: { size: 8.5, color: a.color }
+          font: { size: fs(11), color: a.color }
         });
       });
 
@@ -1562,7 +1620,8 @@ function buildPlotlySpec(view, xLock) {
     const span = Math.max(yMax - yMin, 1e-4);
     const peaks = getFilteredPeaks(wl, cLo, cHi);
     const { shapes, annotations } = buildPeakShapesAndAnnotations(peaks, {
-      yLine0: 0, yLine1: showLabels ? 0.84 : 1.0, yText: 0.855, showLabels
+      yLine0: 0, yLine1: showLabels ? Math.max(0.68, 0.79 - extraTop) : 1.0,
+      yText: Math.max(0.695, 0.805 - extraTop), showLabels
     });
     shapes.push({
       type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0,
@@ -1573,10 +1632,10 @@ function buildPlotlySpec(view, xLock) {
       title,
       data: traces,
       layout: {
-        title: { text: title, font: { size: 13.5 } },
-        margin: { l: 58, r: 16, t: 42, b: 92 },
+        title: { text: title, font: { size: fs(17) } },
+        margin: { l: mL, r: 18, t: mT, b: mB },
         xaxis: { title: "Desplazamiento Raman (cm⁻¹)", range: xLock || [cLo, cHi], showgrid: true },
-        yaxis: { title: "I_muestra − I_ref", range: [yMin - 0.08 * span, yMin + (showLabels ? 1.28 : 1.08) * span], showgrid: true },
+        yaxis: { title: "I_muestra − I_ref", range: [yMin - 0.08 * span, yMin + (showLabels ? (1.36 + extraTop * 1.6) : 1.08) * span], showgrid: true },
         legend: bottomLegend,
         shapes, annotations, hovermode: "closest"
       }
@@ -1608,18 +1667,18 @@ function buildPlotlySpec(view, xLock) {
       traces.push({
         x: it.nu, y: it.y.map(v => v + off), type: "scatter", mode: "lines",
         name: it.name, showlegend: false,
-        line: { color: it.color, width: it.isRef ? 1.55 : 1.6, dash: it.isRef ? "dash" : "solid" },
+        line: { color: it.color, width: it.isRef ? 1.7 : 1.8, dash: it.isRef ? "dash" : "solid" },
         hovertemplate: `<b>${it.name}</b><br>ν̃ = %{x:.1f} cm⁻¹<extra></extra>`
       });
       textAnn.push({
         x: xHi + 14, y: off + 0.35, xref: "x", yref: "y",
         text: it.isRef ? `<b>${it.name}</b>` : it.name,
         showarrow: false, xanchor: "left", yanchor: "middle",
-        font: { size: 9.8, color: it.color }
+        font: { size: fs(12.5), color: it.color }
       });
     });
     const yDataTop = items.length * wfStep + 0.15;
-    const yLimHi = showLabels ? yDataTop * 1.18 + 0.5 : yDataTop + 0.3;
+    const yLimHi = showLabels ? yDataTop * (1.24 + extraTop) + 0.60 * fsc : yDataTop + 0.3;
     const peaks = getFilteredPeaks(wl, xLo, xHi);
     const { shapes, annotations } = buildPeakShapesAndAnnotations(peaks, {
       yrefLine: "y", yLine0: -0.15, yLine1: yDataTop - 0.08,
@@ -1630,9 +1689,9 @@ function buildPlotlySpec(view, xLock) {
       title,
       data: traces,
       layout: {
-        title: { text: title, font: { size: 13.5 } },
-        margin: { l: 42, r: 16, t: 42, b: 48 },
-        xaxis: { title: "Desplazamiento Raman (cm⁻¹)", range: xLock || [xLo, xHi + 0.34 * (xHi - xLo)], showgrid: true },
+        title: { text: title, font: { size: fs(17) } },
+        margin: { l: Math.round(52 * (0.7 + 0.3 * fsc)), r: 18, t: mT, b: Math.round(58 * (0.7 + 0.3 * fsc)) },
+        xaxis: { title: "Desplazamiento Raman (cm⁻¹)", range: xLock || [xLo, xHi + (0.40 * fsc) * (xHi - xLo)], showgrid: true },
         yaxis: { title: "Intensidad normalizada (apilada)", showticklabels: false, range: [-0.15, yLimHi], showgrid: false },
         shapes, annotations: annotations.concat(textAnn), hovermode: "closest"
       }
@@ -1674,9 +1733,9 @@ function buildPlotlySpec(view, xLock) {
         type: "scatter", mode: "lines+markers+text",
         name: shortMode,
         text: yTopText, textposition: "top center",
-        textfont: { size: 9.5, color: tc.text },
-        line: { color: isDark ? "#3fb950" : "#2ca02c", width: 2.0 },
-        marker: { size: 8, color: rows.map(r => r.color), line: { width: 1, color: tc.paper } },
+        textfont: { size: fs(12.5), color: tc.text },
+        line: { color: isDark ? "#3fb950" : "#2ca02c", width: 2.2 },
+        marker: { size: Math.round(10 * (0.8 + 0.2 * fsc)), color: rows.map(r => r.color), line: { width: 1.2, color: tc.paper } },
         hovertext: hoverTop, hovertemplate: "%{hovertext}<extra></extra>"
       },
       {
@@ -1700,17 +1759,17 @@ function buildPlotlySpec(view, xLock) {
       title,
       data: traces,
       layout: {
-        title: { text: title, font: { size: 12 }, x: 0.01, xanchor: "left", y: 0.975, yref: "container" },
-        margin: { l: 58, r: 16, t: 78, b: 108 },
+        title: { text: title, font: { size: fs(15) }, x: 0.01, xanchor: "left", y: 0.98, yref: "container" },
+        margin: { l: Math.round(74 * (0.7 + 0.3 * fsc)), r: 18, t: Math.round(92 * (0.7 + 0.3 * fsc)), b: Math.round(130 * (0.65 + 0.35 * fsc)) },
         barmode: "group",
         xaxis: { domain: [0, 1], anchor: "y", showticklabels: false, showgrid: true },
         yaxis: {
           domain: [0.55, 0.96], anchor: "x", title: modeLbl, showgrid: true,
-          range: [yTopMin - 0.14 * yTopSpan, yTopMax + 0.24 * yTopSpan]
+          range: [yTopMin - 0.14 * yTopSpan, yTopMax + (0.28 + Math.max(0, (fsc - 1.0) * 0.14)) * yTopSpan]
         },
-        xaxis2: { domain: [0, 1], anchor: "y2", matches: "x", tickangle: -30, tickfont: { size: 9.5 }, showgrid: true },
+        xaxis2: { domain: [0, 1], anchor: "y2", matches: "x", tickangle: -30, tickfont: { size: fs(12) }, showgrid: true },
         yaxis2: { domain: [0.06, 0.45], anchor: "x2", title: `${metricLbl} individual`, showgrid: true },
-        legend: { orientation: "h", x: 0, xanchor: "left", y: 1.02, yanchor: "bottom", font: { size: 10 }, bgcolor: "rgba(0,0,0,0)" },
+        legend: { orientation: "h", x: 0, xanchor: "left", y: 1.02, yanchor: "bottom", font: { size: fs(12.5) }, bgcolor: "rgba(0,0,0,0)" },
         shapes: [{
           type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: refVal, y1: refVal,
           line: { color: tc.zeroLine, width: 1, dash: "dash" }
@@ -1771,10 +1830,13 @@ function drawCrossCanvas(canvas, hostEl, payload) {
   const nc = sub.length;
 
   // Escalar dinámicamente al tamaño real del contenedor disponible
+  const fsc = getFontScale();
+  const hdrPx = fs(13.5);
+  const tagPx = fs(11.5);
   const availW = Math.max(460, (hostEl.clientWidth || 960) - 12);
   const availH = Math.max(360, (hostEl.clientHeight || 640) - 12);
-  const padL = Math.min(165, Math.max(115, Math.floor(availW * 0.14)));
-  const padT = 34, padR = 12, padB = 18, gap = 7;
+  const padL = Math.min(Math.round(220 * fsc), Math.max(Math.round(125 * fsc), Math.floor(availW * 0.15)));
+  const padT = Math.round(34 * (0.7 + 0.3 * fsc)), padR = 12, padB = 18, gap = 7;
 
   const cellW = Math.max(115, Math.floor((availW - padL - padR - (nc - 1) * gap) / nc));
   const cellH = Math.max(82, Math.floor((availH - padT - padB - (nc - 1) * gap) / nc));
@@ -1790,8 +1852,8 @@ function drawCrossCanvas(canvas, hostEl, payload) {
   ctx.fillStyle = tc.paper;
   ctx.fillRect(0, 0, W, H);
 
-  const maxColChars = Math.max(10, Math.floor(cellW / 7.2));
-  const maxRowChars = Math.max(12, Math.floor((padL - 14) / 6.8));
+  const maxColChars = Math.max(8, Math.floor(cellW / (0.62 * hdrPx)));
+  const maxRowChars = Math.max(10, Math.floor((padL - 14) / (0.60 * hdrPx)));
 
   for (let r = 0; r < nc; r++) {
     for (let c = 0; c < nc; c++) {
@@ -1806,19 +1868,19 @@ function drawCrossCanvas(canvas, hostEl, payload) {
 
       if (r === 0) {
         ctx.fillStyle = tc.text;
-        ctx.font = "600 11px sans-serif";
+        ctx.font = `600 ${hdrPx}px sans-serif`;
         ctx.textAlign = "center";
         const nm = sub[c].spec.name;
         const cut = nm.length > maxColChars ? nm.slice(0, maxColChars - 1) + "…" : nm;
-        ctx.fillText(`− ${cut}`, x0 + cellW / 2, padT - 11);
+        ctx.fillText(`− ${cut}`, x0 + cellW / 2, padT - 10);
       }
       if (c === 0) {
         ctx.fillStyle = tc.text;
-        ctx.font = "600 11px sans-serif";
+        ctx.font = `600 ${hdrPx}px sans-serif`;
         ctx.textAlign = "right";
         const nm = sub[r].spec.name;
         const cut = nm.length > maxRowChars ? nm.slice(0, maxRowChars - 1) + "…" : nm;
-        ctx.fillText(cut, padL - 9, y0 + cellH / 2 + 4);
+        ctx.fillText(cut, padL - 9, y0 + cellH / 2 + Math.round(hdrPx * 0.32));
       }
 
       if (r === c) {
@@ -1830,10 +1892,10 @@ function drawCrossCanvas(canvas, hostEl, payload) {
           if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
         }
         ctx.strokeStyle = sub[r].color;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.8;
         ctx.stroke();
-        ctx.fillStyle = tc.muted; ctx.font = "9.5px sans-serif"; ctx.textAlign = "left";
-        ctx.fillText("espectro", x0 + 5, y0 + 13);
+        ctx.fillStyle = tc.muted; ctx.font = `${tagPx}px sans-serif`; ctx.textAlign = "left";
+        ctx.fillText("espectro", x0 + 5, y0 + Math.round(tagPx + 4));
       } else {
         const yMid = y0 + cellH / 2;
         ctx.beginPath();
@@ -1887,13 +1949,14 @@ function onCrossCanvasClick(ev, meta) {
   const showLabels = document.getElementById("chkPeakLabels").checked;
   const peaks = getFilteredPeaks(laser, grid[0], grid[grid.length - 1]);
   const { shapes, annotations } = buildPeakShapesAndAnnotations(peaks, {
-    yLine0: 0, yLine1: showLabels ? 0.84 : 1.0, yText: 0.855, showLabels
+    yLine0: 0, yLine1: showLabels ? 0.79 : 1.0, yText: 0.805, showLabels
   });
   shapes.push({ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: tc.zeroLine, width: 1, dash: "dash" } });
+  const fsc = getFontScale();
   const title = `Resta: ${sub[r].spec.name} − ${sub[c].spec.name} (${laser} nm)`;
   const layout = applyThemeToLayout({
-    title: { text: title, font: { size: 14 } },
-    margin: { l: 62, r: 24, t: 44, b: 48 },
+    title: { text: title, font: { size: fs(16.5) } },
+    margin: { l: Math.round(74 * (0.7 + 0.3 * fsc)), r: 24, t: Math.round(48 * (0.7 + 0.3 * fsc)), b: Math.round(58 * (0.7 + 0.3 * fsc)) },
     xaxis: { title: "Desplazamiento Raman (cm⁻¹)", showgrid: true },
     yaxis: { title: "I_fila − I_col", showgrid: true },
     shapes, annotations, showlegend: false
@@ -2030,8 +2093,8 @@ function openSingleCurveModal(gi) {
   const showLabels = document.getElementById("chkPeakLabels").checked;
   const peaks = getFilteredPeaks(wl, sp.nu[0], sp.nu[sp.nu.length - 1]);
   const { shapes, annotations } = buildPeakShapesAndAnnotations(peaks, {
-    xref: "x2", yrefLine: "paper", yLine0: 0.0, yLine1: showLabels ? 0.37 : 0.44,
-    yrefText: "paper", yText: 0.38, showLabels
+    xref: "x2", yrefLine: "paper", yLine0: 0.0, yLine1: showLabels ? 0.34 : 0.44,
+    yrefText: "paper", yText: 0.35, showLabels
   });
 
   let y2Min = Infinity, y2Max = -Infinity;
@@ -2039,20 +2102,21 @@ function openSingleCurveModal(gi) {
   const y2Span = Math.max(y2Max - y2Min, 1e-6);
 
   const traces = [
-    { x: sp.nu, y: sp.raw, xaxis: "x", yaxis: "y", type: "scatter", mode: "lines", name: "Crudo", line: { color: "#4ea8de", width: 1.5 } },
-    { x: sp.nu, y: spBaseline, xaxis: "x", yaxis: "y", type: "scatter", mode: "lines", name: `Línea de base (arPLS λ=${lamKey})`, line: { color: "#ff8c42", width: 1.5, dash: "dash" } },
-    { x: sp.nu, y: yProc, xaxis: "x2", yaxis: "y2", type: "scatter", mode: "lines", name: "Procesado", line: { color: tc.text, width: 1.6 } }
+    { x: sp.nu, y: sp.raw, xaxis: "x", yaxis: "y", type: "scatter", mode: "lines", name: "Crudo", line: { color: "#4ea8de", width: 1.7 } },
+    { x: sp.nu, y: spBaseline, xaxis: "x", yaxis: "y", type: "scatter", mode: "lines", name: `Línea de base (arPLS λ=${lamKey})`, line: { color: "#ff8c42", width: 1.7, dash: "dash" } },
+    { x: sp.nu, y: yProc, xaxis: "x2", yaxis: "y2", type: "scatter", mode: "lines", name: "Procesado", line: { color: tc.text, width: 1.8 } }
   ];
+  const fsc = getFontScale();
   const layout = applyThemeToLayout({
-    margin: { l: 62, r: 24, t: 36, b: 48 },
+    margin: { l: Math.round(74 * (0.7 + 0.3 * fsc)), r: 24, t: Math.round(42 * (0.7 + 0.3 * fsc)), b: Math.round(58 * (0.7 + 0.3 * fsc)) },
     xaxis: { domain: [0, 1], anchor: "y", showticklabels: false, showgrid: true },
     yaxis: { domain: [0.55, 0.96], anchor: "x", title: `Crudo (${sp.unit})`, showgrid: true },
     xaxis2: { domain: [0, 1], anchor: "y2", matches: "x", title: "Desplazamiento Raman (cm⁻¹)", showgrid: true },
     yaxis2: {
       domain: [0.02, 0.46], anchor: "x2", title: yLab, showgrid: true,
-      range: [y2Min - 0.06 * y2Span, y2Min + (showLabels ? 1.28 : 1.06) * y2Span]
+      range: [y2Min - 0.06 * y2Span, y2Min + (showLabels ? (1.38 + Math.max(0, (fsc - 1.0) * 0.25)) : 1.06) * y2Span]
     },
-    legend: { orientation: "h", y: 1.03, x: 0 },
+    legend: { orientation: "h", y: 1.03, x: 0, font: { size: fs(13) } },
     shapes, annotations, hovermode: "closest"
   });
   openModalWithPlot(`Diagnóstico individual — ${sp.name} (${sp.laser} nm)`, traces, layout);
